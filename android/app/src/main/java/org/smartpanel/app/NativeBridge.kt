@@ -78,6 +78,50 @@ class NativeBridge(private val activity: MainActivity) {
         activity.runOnUiThread { releaseAlarm() }
     }
 
+    private var radio: MediaPlayer? = null
+    @Volatile private var radioState = "Detenido"
+
+    private fun releaseRadio() {
+        try { radio?.release() } catch (_: Exception) {}
+        radio = null
+    }
+
+    @JavascriptInterface
+    fun playRadio(url: String) {
+        activity.runOnUiThread {
+            releaseRadio()
+            radioState = "Conectando"
+            try {
+                val uri = Uri.parse(url)
+                require(uri.scheme == "https" && !uri.host.isNullOrBlank())
+                val p = MediaPlayer()
+                radio = p
+                p.setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                p.setDataSource(url)
+                p.setOnPreparedListener { if (radio === it) { it.start(); radioState = "Reproduciendo" } }
+                p.setOnErrorListener { player, _, _ -> if (radio === player) { releaseRadio(); radioState = "Error de conexión o formato" }; true }
+                p.setOnCompletionListener { if (radio === it) { releaseRadio(); radioState = "Finalizado" } }
+                p.prepareAsync()
+            } catch (_: Exception) { releaseRadio(); radioState = "No se pudo abrir la emisora" }
+        }
+    }
+
+    @JavascriptInterface
+    fun stopRadio() { activity.runOnUiThread { releaseRadio(); radioState = "Detenido" } }
+
+    @JavascriptInterface
+    fun getRadioState(): String = radioState
+
+    @JavascriptInterface
+    fun setRadioVolume(value: Int) {
+        activity.runOnUiThread {
+            val v = value.coerceIn(0, 100) / 100f
+            try { radio?.setVolume(v, v) } catch (_: Exception) {}
+        }
+    }
+
     @JavascriptInterface
     fun getToken(): String = activity.prefs.token
 

@@ -94,9 +94,10 @@ def summarize(fc: dict[str, Any], air: dict[str, Any] | None, place: str) -> dic
         return arr[i] if i < len(arr) else None
 
     hours = []
-    for i in range(idx, min(idx + 12, len(hourly["time"]))):
+    for i in range(idx, min(idx + 48, len(hourly["time"]))):
         hours.append({
             "time": hourly["time"][i][11:16],
+            "date": hourly["time"][i][:10],
             "temp": h("temperature_2m", i),
             "code": h("weather_code", i),
             "pop": h("precipitation_probability", i),
@@ -166,7 +167,8 @@ def summarize(fc: dict[str, Any], air: dict[str, Any] | None, place: str) -> dic
         },
         "summary": build_summary(hours),
         "hourly": hours,
-        "daily": days[1:7],  # los 6 días siguientes, como en el diseño
+        "daily": days[1:8],
+        "today": today,
         "attribution": "Datos meteorológicos: Open-Meteo.com (CC BY 4.0)",
     }
 
@@ -197,7 +199,7 @@ async def fetch(lat: float, lon: float, place: str) -> dict[str, Any]:
         "hourly": ",".join(HOURLY_VARS),
         "daily": ",".join(DAILY_VARS),
         "timezone": "auto",
-        "forecast_days": 7,
+        "forecast_days": 8,
         "past_days": 1,  # para la tendencia de presión a primera hora
         "wind_speed_unit": "kmh",
     }

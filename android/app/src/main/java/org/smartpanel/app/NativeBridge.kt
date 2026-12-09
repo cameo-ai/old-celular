@@ -3,7 +3,7 @@ package org.smartpanel.app
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.RingtoneManager
-import android.media.Ringtone
+import android.media.MediaPlayer
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.BatteryManager
@@ -17,65 +17,65 @@ import org.json.JSONObject
  */
 class NativeBridge(private val activity: MainActivity) {
 
-    private var alarm: Ringtone? = null
+    private var alarm: MediaPlayer? = null
+
+    private fun releaseAlarm() {
+        try { alarm?.release() } catch (_: Exception) {}
+        alarm = null
+    }
 
     @JavascriptInterface
     fun getAlarmSounds(): String {
         val result = org.json.JSONArray()
-        val manager = RingtoneManager(activity)
-        manager.setType(RingtoneManager.TYPE_ALARM)
-        val cursor = manager.cursor
         try {
-            while (cursor.moveToNext()) {
-                result.put(JSONObject()
-                    .put("name", cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX))
-                    .put("uri", manager.getRingtoneUri(cursor.position).toString()))
-            }
-        } finally {
-            cursor.close()
-        }
+            val manager = RingtoneManager(activity)
+            manager.setType(RingtoneManager.TYPE_ALARM)
+            val cursor = manager.cursor
+            try {
+                while (cursor.moveToNext()) {
+                    result.put(JSONObject()
+                        .put("name", cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX))
+                        .put("uri", manager.getRingtoneUri(cursor.position).toString()))
+                }
+            } finally { cursor.close() }
+        } catch (_: Exception) {}
         return result.toString()
     }
 
     @JavascriptInterface
-    fun playAlarm(sound: String) {
+    fun playAlarm(sound: String) = startAlarm(sound, false)
+
+    @JavascriptInterface
+    fun playAlarmLoop(sound: String) = startAlarm(sound, true)
+
+    private fun startAlarm(sound: String, loop: Boolean) {
         activity.runOnUiThread {
+            releaseAlarm()
             try {
-                alarm?.stop()
-                val manager = RingtoneManager(activity)
-                manager.setType(RingtoneManager.TYPE_ALARM)
-                val cursor = manager.cursor
-                var uri = RingtoneManager.getActualDefaultRingtoneUri(
-                    activity, RingtoneManager.TYPE_ALARM)
-                try {
-                    while (cursor.moveToNext()) {
-                        val candidate = manager.getRingtoneUri(cursor.position)
-                        if (candidate.toString() == sound) {
-                            uri = candidate
-                            break
-                        }
-                    }
-                } finally {
-                    cursor.close()
+                var uri = RingtoneManager.getActualDefaultRingtoneUri(activity, RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                val sounds = org.json.JSONArray(getAlarmSounds())
+                for (i in 0 until sounds.length()) {
+                    val candidate = sounds.getJSONObject(i).getString("uri")
+                    if (candidate == sound) { uri = Uri.parse(candidate); break }
                 }
-                alarm = RingtoneManager.getRingtone(activity, uri)
-                alarm?.audioAttributes = AudioAttributes.Builder()
+                val player = MediaPlayer()
+                alarm = player
+                player.setAudioAttributes(AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                alarm?.play()
-            } catch (_: Exception) {
-                alarm = null
-            }
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                player.setDataSource(activity, uri)
+                player.isLooping = loop
+                player.setOnPreparedListener { if (alarm === it) it.start() }
+                player.setOnErrorListener { p, _, _ -> if (alarm === p) releaseAlarm(); true }
+                player.prepareAsync()
+            } catch (_: Exception) { releaseAlarm() }
         }
     }
 
     @JavascriptInterface
     fun stopAlarm() {
-        activity.runOnUiThread {
-            alarm?.stop()
-            alarm = null
-        }
+        activity.runOnUiThread { releaseAlarm() }
     }
 
     @JavascriptInterface

@@ -116,7 +116,7 @@
     }).join("");
   }
 
-  /* ---------- Radar: mapa base CARTO oscuro + capa RainViewer ---------- */
+  /* ---------- Radar: mapa base OpenStreetMap + capa RainViewer ---------- */
   var ZOOM = 7;
   var radarFrame = null, radarFetchedAt = 0;
 
@@ -160,7 +160,7 @@
       var html = "", tx, ty;
       for (ty = ty0; ty <= ty1; ty++) for (tx = tx0; tx <= tx1; tx++) {
         var pos = 'style="left:' + Math.round(tx * 256 - ox) + "px;top:" + Math.round(ty * 256 - oy) + 'px"';
-        html += '<img ' + pos + ' src="https://basemaps.cartocdn.com/dark_all/' + ZOOM + "/" + tx + "/" + ty + '.png" onerror="this.style.display=\'none\'">';
+        html += '<img ' + pos + ' src="https://tile.openstreetmap.org/' + ZOOM + "/" + tx + "/" + ty + '.png" onerror="this.style.display=\'none\'">';
         if (frame) {
           html += '<img class="radar" ' + pos + ' src="' + frame.host + frame.path + "/256/" + ZOOM + "/" + tx + "/" + ty + '/2/1_1.png" onerror="this.style.display=\'none\'">';
         }
@@ -168,9 +168,12 @@
       var place = (data.place || "").split(",")[0];
       var when = frame ? "Radar de lluvia · " + ui.clock(new Date(frame.time * 1000)) : "Radar no disponible ahora";
       html += '<span class="mk"></span><span class="mkl">' + ui.esc(place) + "</span>" +
-        '<div class="foot">' + when + '<span class="attr">© OpenStreetMap · © CARTO' + (frame ? " · RainViewer" : "") + "</span></div>";
+        '<div class="foot">' + when + '<span class="attr">© OpenStreetMap contributors' + (frame ? " · RainViewer" : "") + "</span></div>";
       map.innerHTML = html;
       map.setAttribute("data-key", key);
+      var radarTiles=map.querySelectorAll("img.radar"), baseTiles=map.querySelectorAll("img:not(.radar)");
+      function checkTiles(tiles,label){var pending=tiles.length,ok=0;if(!pending)return;function done(success){if(success)ok++;if(--pending===0&&!ok){var foot=map.querySelector(".foot");if(foot)foot.insertBefore(document.createTextNode(label+" · "),foot.firstChild);}}for(var i=0;i<tiles.length;i++){(function(img){if(img.complete){done(img.naturalWidth>0);}else{img.addEventListener("load",function(){done(true);});img.addEventListener("error",function(){done(false);});}})(tiles[i]);}}
+      checkTiles(baseTiles,"Mapa no disponible");checkTiles(radarTiles,"Capa de lluvia no disponible");
     });
   }
 

@@ -17,7 +17,7 @@
   var DEFAULTS = {
     mode: "carousel",            // manual | carousel | fixed
     interval: 30,                // segundos por pantalla
-    enabled: { weather: true, cloudmonitor: true },
+    enabled: { weather: true, weatherforecast: true, cloudmonitor: true },
     fixed: "weather",
     night: { enabled: true, from: 23, to: 7, brightness: 10 },
     off: { enabled: false, from: 1, to: 6 },
@@ -34,6 +34,7 @@
         for (var k in saved) if (saved.hasOwnProperty(k)) s[k] = saved[k];
       }
     } catch (e) { /* ajustes corruptos: valores por defecto */ }
+    if (typeof s.enabled.weatherforecast === "undefined") s.enabled.weatherforecast = !!s.enabled.weather;
     return s;
   }
   function saveSettings() {
@@ -228,7 +229,7 @@
     var el = def.el;
     el.className = "screen active " + (dir < 0 ? "enter-from-left" : "enter-from-right");
     refreshChrome(def);
-    fetchScreen(def, false);
+    fetchScreen(def, def.id === "weatherforecast");
     // forzar reflow para que la transición se aplique
     void el.offsetWidth;
     el.className = "screen active";
@@ -595,7 +596,7 @@
   }
 
   // Orden oficial de las 9 pantallas
-  var ORDER = ["weather", "systemcheck", "cloudmonitor", "nextcloud", "securityhub", "netmonitor", "powermonitor", "dockercluster", "logaudit"];
+  var ORDER = ["weather", "weatherforecast", "systemcheck", "cloudmonitor", "nextcloud", "securityhub", "netmonitor", "powermonitor", "dockercluster", "logaudit"];
 
   SP.start = function () {
     screens.sort(function (a, b) { return ORDER.indexOf(a.id) - ORDER.indexOf(b.id); });

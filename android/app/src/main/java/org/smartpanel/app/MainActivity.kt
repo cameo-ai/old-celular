@@ -22,6 +22,8 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebChromeClient
+import android.webkit.ValueCallback
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 
@@ -36,6 +38,7 @@ class MainActivity : Activity() {
 
     private lateinit var root: FrameLayout
     private var webView: WebView? = null
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var nativeBridge: NativeBridge? = null
     private val handler = Handler(Looper.getMainLooper())
 
@@ -99,6 +102,9 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        fileCallback?.onReceiveValue(null)
+        fileCallback = null
+        nativeBridge?.stopRadio()
         nativeBridge?.stopAlarm()
         handler.removeCallbacksAndMessages(null)
         networkCallback?.let {
@@ -145,7 +151,7 @@ class MainActivity : Activity() {
             loadWithOverviewMode = false
             mediaPlaybackRequiresUserGesture = true
             allowFileAccess = false
-            allowContentAccess = false
+            allowContentAccess = true
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         }
 
@@ -153,8 +159,38 @@ class MainActivity : Activity() {
         nativeBridge = bridge
         wv.addJavascriptInterface(bridge, "SmartPanelNative")
         wv.webViewClient = PanelClient()
+        wv.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = callback
+                try {
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "audio/*"
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivityForResult(intent, 702)
+                } catch (_: Exception) { fileCallback = null; callback.onReceiveValue(null) }
+                return true
+            }
+        }
         root.addView(wv, 0)
         webView = wv
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 702) return
+        val callback = fileCallback
+        fileCallback = null
+        val uris = mutableListOf<Uri>()
+        if (resultCode == RESULT_OK && data != null) {
+            data.clipData?.let { clip -> for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri) }
+            if (uris.isEmpty()) data.data?.let { uris.add(it) }
+        }
+        callback?.onReceiveValue(uris.filter { it.scheme == "content" }.toTypedArray().takeIf { it.isNotEmpty() })
     }
 
     private fun loadPanel() {

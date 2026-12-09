@@ -17,6 +17,37 @@ import org.json.JSONObject
  */
 class NativeBridge(private val activity: MainActivity) {
 
+    private val musicUris = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    fun registerMusic(uri: Uri) { musicUris.add(uri.toString()) }
+    @JavascriptInterface
+    fun playMusic(uri: String) {
+        if (!musicUris.contains(uri)) return
+        activity.runOnUiThread {
+            releaseRadio()
+            radioState = "Conectando"
+            try {
+                val p = MediaPlayer()
+                radio = p
+                p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                p.setDataSource(activity, Uri.parse(uri))
+                p.setOnPreparedListener { if (radio === it) { it.start(); radioState = "Reproduciendo" } }
+                p.setOnCompletionListener { if (radio === it) radioState = "Finalizado" }
+                p.setOnErrorListener { player, _, _ -> if (radio === player) { releaseRadio(); radioState = "Error de audio" }; true }
+                p.prepareAsync()
+            } catch (_: Exception) { releaseRadio(); radioState = "Error de audio" }
+        }
+    }
+    @JavascriptInterface
+    fun pauseMusic() { activity.runOnUiThread { try { radio?.pause(); radioState = "Pausado" } catch (_: Exception) {} } }
+    @JavascriptInterface
+    fun resumeMusic() { activity.runOnUiThread { try { radio?.start(); radioState = "Reproduciendo" } catch (_: Exception) {} } }
+    @JavascriptInterface
+    fun musicProgress(): String {
+        return try { JSONObject().put("position", radio?.currentPosition ?: 0).put("duration", radio?.duration ?: 0).toString() } catch (_: Exception) { "{}" }
+    }
+    @JavascriptInterface
+    fun seekMusic(ms: Int) { activity.runOnUiThread { try { radio?.seekTo(ms.coerceAtLeast(0)) } catch (_: Exception) {} } }
+
     private var alarm: MediaPlayer? = null
 
     private fun releaseAlarm() {

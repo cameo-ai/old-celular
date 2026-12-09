@@ -17,7 +17,7 @@
   var DEFAULTS = {
     mode: "carousel",            // manual | carousel | fixed
     interval: 30,                // segundos por pantalla
-    enabled: { weather: true, weatherforecast: true, cloudmonitor: true },
+    enabled: { weather: true, weatherforecast: true, clocktools: true, cloudmonitor: true },
     fixed: "weather",
     night: { enabled: true, from: 23, to: 7, brightness: 10 },
     off: { enabled: false, from: 1, to: 6 },
@@ -35,6 +35,7 @@
       }
     } catch (e) { /* ajustes corruptos: valores por defecto */ }
     if (typeof s.enabled.weatherforecast === "undefined") s.enabled.weatherforecast = !!s.enabled.weather;
+    if(typeof s.enabled.clocktools === 'undefined') s.enabled.clocktools=true;
     return s;
   }
   function saveSettings() {
@@ -544,16 +545,17 @@
     }
     function ring(a){
       recordNotice("tool:"+a.id+":"+a.when,a.kind+": "+a.label,"personal");
-      var nat=SP.api.native(); if(nat&&nat.playAlarm)nat.playAlarm("");else alarmSound();
+      var nat=SP.api.native(), tone=a.sound||localStorage.getItem("sp.sound.personal")||"", pulse=null; if(nat&&nat.playAlarmLoop)nat.playAlarmLoop(tone);else {function beep(){if(nat&&nat.playAlarm)nat.playAlarm(tone);else alarmSound();}beep();pulse=setInterval(beep,5000);}
       var overlay=node("div","",document.body);overlay.style.cssText="position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center";
       var card=node("div","",overlay);card.style.cssText="background:#15263a;color:white;padding:24px;border-radius:16px;text-align:center";
       node("h2",a.kind,card);node("p",a.label,card);
-      button("Detener",function(){if(nat&&nat.stopAlarm)nat.stopAlarm();document.body.removeChild(overlay);active=null;},card);
+      function stop(){clearInterval(pulse);if(nat&&nat.stopAlarm)nat.stopAlarm();document.body.removeChild(overlay);active=null;}
+      button("Detener",stop,card);button("Posponer 5 min",function(){data.items.push({id:String(Date.now())+Math.random(),kind:a.kind,label:a.label,when:Date.now()+300000,repeat:false,done:false,sound:tone});save();stop();},card);
       active=overlay;
     }
     function tickTools(){
-      if(!active){var now=Date.now();var due=data.items.filter(function(a){return !a.done&&a.when<=now;}).sort(function(a,b){return a.when-b.when;})[0];
-      if(due){ring(due);if(due.repeat){var d=new Date(due.when);do{d.setDate(d.getDate()+1);}while(d.getTime()<=now);due.when=d.getTime();}else due.done=true;save();}}
+      if(!active){var now=Date.now();var due=data.items.filter(function(a){return !a.done&&!a.disabled&&a.when<=now;}).sort(function(a,b){return a.when-b.when;})[0];
+      if(due){ring(due);if(due.repeat){var d=new Date(due.when);do{d.setDate(d.getDate()+1);}while(d.getTime()<=now||(due.days&&due.days.indexOf(d.getDay())<0));due.when=d.getTime();}else due.done=true;save();}}
       if(panel.style.display!=="none")render();
     }
     panel=node("div","",document.body);panel.style.cssText="display:none;position:fixed;inset:5%;z-index:1002;background:#15263a;color:white;border:1px solid #45627b;border-radius:16px;padding:16px;overflow:auto";
@@ -574,6 +576,23 @@
     button("Reproducir URL",function(){play(url.value);},media);button("Guardar emisora",function(){if(validUrl(url.value)&&name.value.trim()){data.stations.push({name:name.value.trim(),url:url.value});save();stationList();}},media);
     var file=input("file","",media);file.accept="audio/*";var objectUrl=null;file.onchange=function(){if(file.files&&file.files[0]){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(file.files[0]);audio.src=objectUrl;audio.play();}};
     stationList();
+    var clockEl=byId.clocktools.el, clockList=clockEl.querySelector(".ct-list"), ctTime=clockEl.querySelector(".ct-time"), ctLabel=clockEl.querySelector(".ct-label"), ctTone=clockEl.querySelector(".ct-tone"), ctDays=clockEl.querySelector(".ct-days"), ctStatus=clockEl.querySelector(".ct-status"), swStart=0,swElapsed=0,ctDirty=true;
+    var native=SP.api.native(), tones=[];try{if(native&&native.getAlarmSounds)tones=JSON.parse(native.getAlarmSounds());}catch(e){}
+    function option(value,label){var o=node("option",label,ctTone);o.value=value;}
+    option("","Predeterminado del sistema");tones.forEach(function(t){option(t.uri,t.name);});ctTone.value=localStorage.getItem("sp.sound.personal")||"";
+    ctTone.onchange=function(){localStorage.setItem("sp.sound.personal",ctTone.value);};
+    [1,2,3,4,5,6,0].forEach(function(day,i){var l=node("label","",ctDays),c=node("input","",l);c.type="checkbox";c.value=day;node("span",["L","M","X","J","V","S","D"][i],l);});
+    function action(sel,fn){clockEl.querySelector(sel).onclick=fn;}
+    function fmt(ms){var n=Math.max(0,Math.floor(ms/1000));return ("0"+Math.floor(n/3600)).slice(-2)+":"+("0"+Math.floor(n/60)%60).slice(-2)+":"+("0"+n%60).slice(-2);}
+    function clockRender(){clockList.textContent="";data.items.filter(function(a){return !a.done&&(a.kind==="Despertador"||a.kind==="Temporizador");}).sort(function(a,b){return a.when-b.when;}).forEach(function(a){var r=node("div","",clockList);r.className="ct-item";var info=node("div","",r);node("strong",a.kind==="Temporizador"?"Temporizador":ui.clock(new Date(a.when)),info);node("div",a.label+(a.repeat?" · Repetir":"")+(a.disabled?" · Pausada":""),info);if(a.kind==="Temporizador"){var count=node("span","",info);count.className="ct-count";count.setAttribute("data-when",a.when);}button(a.disabled?"Activar":"Pausar",function(){a.disabled=!a.disabled;if(!a.disabled&&a.when<=Date.now()){var d=new Date(a.when);do{d.setDate(d.getDate()+1);}while(d.getTime()<=Date.now()||(a.days&&a.days.indexOf(d.getDay())<0));a.when=d.getTime();}save();clockRender();},r);button("Eliminar",function(){data.items=data.items.filter(function(x){return x.id!==a.id;});save();clockRender();},r);});if(!clockList.children.length)node("p","No hay alarmas activas",clockList);}
+    action(".ct-add",function(){if(!ctTime.value){ctStatus.textContent="Selecciona una hora";return;}var p=ctTime.value.split(":"),d=new Date(),days=[];Array.prototype.forEach.call(ctDays.querySelectorAll("input:checked"),function(c){days.push(+c.value);});d.setHours(+p[0],+p[1],0,0);while(d.getTime()<=Date.now()||(days.length&&days.indexOf(d.getDay())<0))d.setDate(d.getDate()+1);data.items.push({id:String(Date.now())+Math.random(),kind:"Despertador",label:ctLabel.value||"Despertar",when:d.getTime(),repeat:!!days.length,days:days.length?days:null,sound:ctTone.value,done:false});save();clockRender();ctStatus.textContent="Alarma guardada";});
+    action(".ct-test",function(){if(native&&native.playAlarm)native.playAlarm(ctTone.value);else alarmSound();});
+    action(".ct-stop",function(){if(native&&native.stopAlarm)native.stopAlarm();});
+    action(".ct-timer",function(){var m=+clockEl.querySelector(".ct-min").value,sec=+clockEl.querySelector(".ct-sec").value,n=m*60+sec;if(n>0&&n<=604800&&m>=0&&sec>=0){data.items.push({id:String(Date.now())+Math.random(),kind:"Temporizador",label:"Tiempo terminado",when:Date.now()+n*1000,repeat:false,sound:ctTone.value,done:false});save();clockRender();ctStatus.textContent="Temporizador iniciado";}});
+    action(".ct-sw",function(){if(swStart){swElapsed+=Date.now()-swStart;swStart=0;this.textContent="Continuar";}else{swStart=Date.now();this.textContent="Pausar";}});
+    action(".ct-reset",function(){swStart=0;swElapsed=0;clockEl.querySelector(".ct-sw").textContent="Iniciar";});
+    var oldRender=render;render=function(){oldRender();clockRender();};clockRender();
+    setInterval(function(){clockEl.querySelector(".ct-now").textContent=ui.clock(new Date());clockEl.querySelector(".ct-watch").textContent=fmt(swElapsed+(swStart?Date.now()-swStart:0));Array.prototype.forEach.call(clockEl.querySelectorAll(".ct-count"),function(c){c.textContent=fmt(+c.getAttribute("data-when")-Date.now());});var signature=JSON.stringify(data.items);if(signature!==clockEl._ctSignature){clockEl._ctSignature=signature;clockRender();}},500);
     var nara=node("div","",panel);node("h3","Nara",nara);node("p","Acceso a la interfaz de Nara en la red local.",nara);var nu=input("url","URL de Nara",nara);nu.value=data.nara||"";
     button("Guardar dirección",function(){if(validUrl(nu.value)){data.nara=nu.value;save();}},nara);
     button("Abrir Nara",function(){if(validUrl(data.nara||""))window.open(data.nara,"_blank");},nara);
@@ -596,7 +615,8 @@
   }
 
   // Orden oficial de las 9 pantallas
-  var ORDER = ["weather", "weatherforecast", "systemcheck", "cloudmonitor", "nextcloud", "securityhub", "netmonitor", "powermonitor", "dockercluster", "logaudit"];
+  SP.registerScreen({id:'clocktools',name:'Despertador',accent:'#8cbcf5',render:function(){return "<style>#screen-clocktools{background:radial-gradient(ellipse at 10% 0,#345b80,transparent 65%),linear-gradient(140deg,#192f49,#0c1829);color:white;padding:28px 36px 70px}.ct-head{display:flex;justify-content:space-between;align-items:center;font-size:22px;margin-bottom:20px}.ct-grid{display:grid;grid-template-columns:1fr 1.2fr 1fr;grid-gap:16px;height:540px}.ct-card{background:#ffffff12;border:1px solid #ffffff25;border-radius:22px;padding:20px;overflow:auto}.ct-card h2{font-size:23px;margin:0 0 16px}.ct-now{font-size:70px;letter-spacing:-3px}.ct-watch{font-size:48px;font-variant-numeric:tabular-nums}.ct-card input,.ct-card select,.ct-card button,.ct-head button{background:#203b56;color:white;border:1px solid #ffffff35;border-radius:9px;padding:10px;font-size:17px;margin:4px 0;max-width:100%}.ct-card input[type=number]{width:90px}.ct-card input[type=text],.ct-card select{width:100%}.ct-card .ct-primary{background:#3975b5}.ct-days{display:flex;justify-content:space-between;margin:10px 0}.ct-days label{display:flex;flex-direction:column;align-items:center}.ct-item{padding:12px 0;border-bottom:1px solid #ffffff25}.ct-item strong{font-size:30px}.ct-item button{font-size:14px;margin-right:5px}.ct-status{color:#a6d8ff;min-height:24px}.ct-count{display:block;font-size:24px}</style><div class=\"ct-head\"><span>Despertador y temporizador</span><span class=\"js-date\"></span><button class=\"js-open-settings\">Ajustes</button></div><div class=\"ct-grid\"><section class=\"ct-card\"><h2>Hora actual</h2><div class=\"ct-now\"></div><h2>Nueva alarma</h2><input class=\"ct-time\" type=\"time\"><input class=\"ct-label\" type=\"text\" placeholder=\"Nombre de alarma\"><div>Repetir (sin selección: una vez)</div><div class=\"ct-days\"></div><select class=\"ct-tone\"></select><button class=\"ct-test\">Probar tono</button> <button class=\"ct-stop\">Detener</button><button class=\"ct-add ct-primary\">Guardar alarma</button><p class=\"ct-status\"></p></section><section class=\"ct-card\"><h2>Alarmas y temporizadores</h2><div class=\"ct-list\"></div></section><section class=\"ct-card\"><h2>Temporizador</h2><input class=\"ct-min\" type=\"number\" min=\"0\" placeholder=\"Min\"><input class=\"ct-sec\" type=\"number\" min=\"0\" max=\"59\" placeholder=\"Seg\"><button class=\"ct-timer ct-primary\">Iniciar</button><hr><h2>Cronómetro</h2><div class=\"ct-watch\">00:00:00</div><button class=\"ct-sw ct-primary\">Iniciar</button> <button class=\"ct-reset\">Reiniciar</button></section></div>";}});
+  var ORDER = ["weather", "weatherforecast", "clocktools", "systemcheck", "cloudmonitor", "nextcloud", "securityhub", "netmonitor", "powermonitor", "dockercluster", "logaudit"];
 
   SP.start = function () {
     screens.sort(function (a, b) { return ORDER.indexOf(a.id) - ORDER.indexOf(b.id); });

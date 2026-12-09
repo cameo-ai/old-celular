@@ -520,6 +520,67 @@
   }
   function hideToast() { document.getElementById("toast").className = ""; }
 
+
+  /* Herramientas personales: almacenamiento local, sin dependencias. */
+  function installTools() {
+    var key = "sp.tools.v1", data = {items:[], stations:[], nara:""}, panel, list, audio, timer, active = null;
+    try { var saved = JSON.parse(localStorage.getItem(key)); if(saved && Array.isArray(saved.items)) data=saved; } catch(e){}
+    if(!Array.isArray(data.stations)) data.stations=[];
+    function save(){try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}}
+    function node(tag,txt,parent){var n=document.createElement(tag);if(txt)n.textContent=txt;if(parent)parent.appendChild(n);return n;}
+    function button(txt,fn,parent){var b=node("button",txt,parent);b.style.cssText="padding:9px;margin:4px;border-radius:8px;background:#20364c;color:white;border:1px solid #45627b";b.onclick=fn;return b;}
+    function input(type,placeholder,parent){var n=node("input","",parent);n.type=type;n.placeholder=placeholder;n.style.cssText="padding:8px;margin:4px;background:#20364c;color:white;border:1px solid #45627b;border-radius:8px;max-width:90%";return n;}
+    function add(kind,label,when,repeat){data.items.push({id:String(Date.now())+Math.random(),kind:kind,label:label,when:when,repeat:repeat,done:false});save();render();}
+    function localDate(t){return new Date(t).toLocaleString();}
+    function render(){
+      list.textContent="";
+      data.items.slice().sort(function(a,b){return a.when-b.when;}).forEach(function(a){
+        var row=node("div","",list);row.style.cssText="padding:8px;border-bottom:1px solid #45627b";
+        node("span",a.kind+" · "+a.label+" · "+localDate(a.when)+(a.repeat?" · Diario":"")+(a.done?" · Finalizado":""),row);
+        if(!a.done && a.kind==="Temporizador") {var remaining=Math.max(0,Math.ceil((a.when-Date.now())/1000));node("span"," · "+Math.floor(remaining/60)+":"+("0"+remaining%60).slice(-2),row);}
+        button("Eliminar",function(){data.items=data.items.filter(function(x){return x.id!==a.id;});save();render();},row);
+      });
+    }
+    function ring(a){
+      recordNotice("tool:"+a.id+":"+a.when,a.kind+": "+a.label,"personal");
+      var nat=SP.api.native(); if(nat&&nat.playAlarm)nat.playAlarm("");else alarmSound();
+      var overlay=node("div","",document.body);overlay.style.cssText="position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center";
+      var card=node("div","",overlay);card.style.cssText="background:#15263a;color:white;padding:24px;border-radius:16px;text-align:center";
+      node("h2",a.kind,card);node("p",a.label,card);
+      button("Detener",function(){if(nat&&nat.stopAlarm)nat.stopAlarm();document.body.removeChild(overlay);active=null;},card);
+      active=overlay;
+    }
+    function tickTools(){
+      if(!active){var now=Date.now();var due=data.items.filter(function(a){return !a.done&&a.when<=now;}).sort(function(a,b){return a.when-b.when;})[0];
+      if(due){ring(due);if(due.repeat){var d=new Date(due.when);do{d.setDate(d.getDate()+1);}while(d.getTime()<=now);due.when=d.getTime();}else due.done=true;save();}}
+      if(panel.style.display!=="none")render();
+    }
+    panel=node("div","",document.body);panel.style.cssText="display:none;position:fixed;inset:5%;z-index:1002;background:#15263a;color:white;border:1px solid #45627b;border-radius:16px;padding:16px;overflow:auto";
+    button("Cerrar",function(){panel.style.display="none";},panel);
+    node("h2","Herramientas SmartPanel",panel);
+    var alarm=node("div","",panel);node("h3","Despertador",alarm);var at=input("time","",alarm), daily=input("checkbox","",alarm);daily.checked=true;node("span","Repetir diariamente",alarm);
+    button("Crear alarma",function(){if(!at.value)return;var p=at.value.split(":"),d=new Date();d.setHours(+p[0],+p[1],0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);add("Despertador","Alarma "+at.value,d.getTime(),daily.checked);},alarm);
+    var tm=node("div","",panel);node("h3","Temporizador",tm);var mins=input("number","Minutos",tm);mins.min="0";var secs=input("number","Segundos",tm);secs.min="0";button("Iniciar",function(){var n=Number(mins.value)*60+Number(secs.value);if(isFinite(n)&&n>0&&n<=604800)add("Temporizador","Tiempo terminado",Date.now()+n*1000,false);},tm);
+    var ev=node("div","",panel);node("h3","Recordatorios y calendario",ev);var label=input("text","Nombre",ev), date=input("datetime-local","",ev);
+    function event(kind){var t=new Date(date.value).getTime();if(label.value.trim()&&isFinite(t)&&t>Date.now()){add(kind,label.value.trim(),t,false);label.value="";}}
+    button("Añadir recordatorio",function(){event("Recordatorio");},ev);button("Añadir evento",function(){event("Calendario");},ev);
+    list=node("div","",panel);
+    var media=node("div","",panel);node("h3","Radio y música",media);audio=node("audio","",media);audio.controls=true;audio.style.maxWidth="100%";
+    var url=input("url","URL de audio o radio HTTPS",media),name=input("text","Nombre de emisora",media),stations=node("div","",media);
+    function validUrl(v){return /^https?:\/\//i.test(v);}
+    function play(v){if(!validUrl(v))return;audio.src=v;var p=audio.play();if(p&&p.catch)p.catch(function(){recordNotice("media:error","No se pudo reproducir el audio","media");});}
+    function stationList(){stations.textContent="";data.stations.forEach(function(st,i){button(st.name,function(){play(st.url);},stations);button("Quitar",function(){data.stations.splice(i,1);save();stationList();},stations);});}
+    button("Reproducir URL",function(){play(url.value);},media);button("Guardar emisora",function(){if(validUrl(url.value)&&name.value.trim()){data.stations.push({name:name.value.trim(),url:url.value});save();stationList();}},media);
+    var file=input("file","",media);file.accept="audio/*";var objectUrl=null;file.onchange=function(){if(file.files&&file.files[0]){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(file.files[0]);audio.src=objectUrl;audio.play();}};
+    stationList();
+    var nara=node("div","",panel);node("h3","Nara",nara);node("p","Acceso a la interfaz de Nara en la red local.",nara);var nu=input("url","URL de Nara",nara);nu.value=data.nara||"";
+    button("Guardar dirección",function(){if(validUrl(nu.value)){data.nara=nu.value;save();}},nara);
+    button("Abrir Nara",function(){if(validUrl(data.nara||""))window.open(data.nara,"_blank");},nara);
+    var launch=button("Herramientas",function(){panel.style.display=panel.style.display==="none"?"block":"none";render();},document.body);
+    launch.style.cssText+=";position:fixed;bottom:12px;left:12px;z-index:1000";
+    setInterval(function(){launch.style.display=blackoutOn?"none":"";if(blackoutOn)panel.style.display="none";tickTools();},1000);
+  }
+
   /* ---------- Arranque ---------- */
   function tick() {
     if (byId.weather && current !== "weather") {
@@ -543,6 +604,7 @@
     bindGestures();
     bindSettings();
     installNotices();
+    installTools();
     window.addEventListener("resize", fit);
     fit();
     readBattery();

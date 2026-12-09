@@ -217,9 +217,54 @@
     if (map.getAttribute("data-key") !== d.latitude + "," + d.longitude || Date.now() - radarFetchedAt > 10 * 60000) drawMap(el, d);
   }
 
+
+  var elegantCSS = '<style>'+
+    '.wx-elegant{position:absolute;left:0;right:0;top:0;bottom:0;padding:28px 36px 55px;background:radial-gradient(ellipse at 15% 15%,#527b9a 0%,transparent 55%),linear-gradient(150deg,#24445f,#0c1825 80%);color:white}'+
+    '.wx-elegant.night{background:radial-gradient(ellipse at 15% 15%,#304565,transparent 55%),linear-gradient(150deg,#172b48,#090f20 80%)}'+
+    '.wx-top{display:flex;align-items:center;justify-content:space-between;font-size:20px;height:45px}.wx-top .js-open-settings{padding:8px 16px;border:1px solid #ffffff44;border-radius:12px}'+
+    '.wx-body{position:absolute;left:36px;right:36px;top:92px;bottom:55px;display:flex}.wx-hero{width:34%;padding:18px 24px 0 0}.wx-place{font-size:32px;font-weight:600}.wx-date{font-size:18px;color:#d4e2ef;margin-top:8px}.wx-symbol svg{width:150px;height:150px}.wx-temp{font-size:108px;font-weight:400;line-height:1.1;letter-spacing:-5px}.wx-desc{font-size:28px}.wx-detail{font-size:20px;line-height:1.6;margin-top:12px}.wx-summary{font-size:17px;margin-top:16px;color:#d4e2ef}'+
+    '.wx-metrics{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);grid-gap:14px}.wx-tile,.wx-glass{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px;overflow:hidden}.wx-tile .hd{font-size:20px;color:#d4e2ef;display:flex;align-items:center}.wx-tile .hd svg{width:24px;height:24px;margin-right:10px}.wx-tile .val{font-size:38px;margin-top:10px}.wx-tile .val small{font-size:22px}.wx-tile .sub{font-size:17px;margin-top:6px;color:#d4e2ef}.wx-tile .side{display:none}'+
+    '.wx-forecast{display:flex;flex-direction:column;width:100%}.wx-glass h2{font-size:24px;font-weight:500;margin-bottom:12px}.wx-hourly{height:260px;margin-bottom:14px}.wx-hour-row{display:flex;justify-content:space-between}.wx-hour{flex:1;text-align:center;font-size:20px}.wx-hour svg{width:44px;height:44px}.wx-chart{width:100%;height:125px;display:block}.wx-bottom{display:flex;flex:1;min-height:0}.wx-week{flex:2;margin-right:14px}.wx-radar{flex:1;position:relative}.wx-radar .map{position:absolute;left:14px;right:14px;top:55px;bottom:14px;overflow:hidden;border-radius:12px;background:#17283a}.wx-radar .map img{position:absolute;width:256px;height:256px}.wx-radar .radar{opacity:.75}.wx-radar .foot{position:absolute;bottom:0;left:0;right:0;background:#14202cdd;padding:6px;font-size:12px}.wx-radar .attr{display:block}.wx-radar .mk,.wx-radar .mkl{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-shadow:0 1px 4px black}.wx-radar .mk{width:8px;height:8px;background:white;border-radius:50%}.wx-radar .mkl{margin-top:-18px}.wx-week-row{display:flex;justify-content:space-between}.wx-day{flex:1;text-align:center;font-size:18px}.wx-day svg{width:44px;height:44px;margin:8px 0}.wx-day b{font-size:25px;font-weight:500}.wx-day span{display:block;color:#b9d2e9;margin-top:5px}'+
+    '</style>';
+  function elegantHeader(title){
+    return '<div class="wx-top"><span>'+title+'</span><span class="js-selector"></span><span class="js-pill searchbox"><span class="js-pill-text">Conectando…</span></span><span class="js-clock"></span><span class="js-open-settings">Ajustes</span></div>';
+  }
+  function tile(key,icon,label){return '<div class="wx-tile js-c-'+key+'"><div class="hd">'+icon+label+'</div><div class="val">—</div><div class="sub"></div><div class="side"></div></div>';}
+  function elegantCurrent(){
+    return elegantCSS+'<div class="wx-elegant">'+elegantHeader("Tiempo actual")+'<div class="wx-body"><div class="wx-hero"><div class="wx-place js-place">—</div><div class="wx-date js-date"></div><div class="wx-symbol js-symbol"></div><div class="wx-temp js-big">—</div><div class="wx-desc js-status"></div><div class="wx-detail js-details"></div><div class="wx-summary js-foot"></div></div><div class="wx-metrics">'+tile("wind",I.wind,"Viento")+tile("hum",I.drop,"Humedad")+tile("uv",I.sun,"Índice UV")+tile("pre",I.drop,"Precipitación")+tile("prs",I.gauge,"Presión")+tile("vis",I.eye,"Visibilidad")+'</div></div></div>';
+  }
+  function elegantForecast(){
+    return elegantCSS+'<div class="wx-elegant">'+elegantHeader("Pronóstico meteorológico")+'<div class="wx-body"><div class="wx-forecast"><div class="wx-glass wx-hourly"><h2>Próximas horas</h2><div class="js-large-hours"></div></div><div class="wx-bottom"><div class="wx-glass wx-week"><h2>Próximos días</h2><div class="wx-week-row js-large-days"></div></div><div class="wx-glass wx-radar"><h2>Radar de lluvia</h2><div class="map js-map"></div></div></div></div></div></div>';
+  }
+  function themeWeather(el,d){var root=el.querySelector(".wx-elegant");root.className="wx-elegant"+(d.current.is_day===0?" night":"");ui.set(el,".js-selector",ui.esc(d.place));}
+  function currentUpdate(el,d){
+    if(!d||!d.current)return;themeWeather(el,d);var c=d.current;
+    ui.set(el,".js-place",ui.esc((d.place||"").split(",")[0]));
+    ui.set(el,".js-symbol",SP.weatherIcon(c.code,c.is_day));
+    ui.set(el,".js-big",ui.num(c.temp)+"°");ui.set(el,".js-status",ui.esc(c.desc));
+    ui.set(el,".js-details","Máx. "+ui.num(c.max)+"° · Mín. "+ui.num(c.min)+"°<br>Sensación "+ui.num(c.feels_like)+"°");
+    ui.set(el,".js-foot",ui.esc(d.summary));
+    setCard(el,"wind",ui.num(c.wind_speed)+" <small>km/h</small>","Rachas "+ui.num(c.wind_gusts)+" km/h");
+    setCard(el,"hum",ui.num(c.humidity)+"%","Rocío "+ui.num(c.dew_point)+"°");
+    setCard(el,"uv",ui.num(c.uv),ui.esc(c.uv_label));
+    setCard(el,"pre",ui.num(c.precip_prob)+"%",ui.num(c.precipitation,1)+" mm última hora");
+    setCard(el,"prs",ui.num(c.pressure)+" <small>hPa</small>",c.pressure_trend>0?"Subiendo":c.pressure_trend<0?"Bajando":"Estable");
+    setCard(el,"vis",ui.num(c.visibility_km,1)+" <small>km</small>","");
+  }
+  function forecastUpdate(el,d){
+    if(!d||!d.current)return;themeWeather(el,d);
+    var hs=(d.hourly||[]).slice(0,10),ts=hs.filter(function(h){return typeof h.temp==="number"&&isFinite(h.temp);}),lo=Math.min.apply(null,ts.map(function(h){return h.temp;})),hi=Math.max.apply(null,ts.map(function(h){return h.temp;}));
+    var pts=[];hs.forEach(function(h,i){if(typeof h.temp==="number"&&isFinite(h.temp))pts.push({x:(i+.5)*1000/hs.length,y:95-(h.temp-lo)/Math.max(4,hi-lo)*65,t:h.temp});});
+    var chart='<svg class="wx-chart" viewBox="0 0 1000 125" preserveAspectRatio="none"><path d="'+ui.smoothPath(pts)+'" fill="none" stroke="#f5c04a" stroke-width="3"/>'+pts.map(function(p){return '<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#f5c04a"/><text x="'+p.x+'" y="'+(p.y-12)+'" text-anchor="middle" fill="white" font-size="22">'+ui.num(p.t)+'°</text>';}).join("")+'</svg>';
+    ui.set(el,".js-large-hours",'<div class="wx-hour-row">'+hs.map(function(h,i){return '<div class="wx-hour">'+ui.esc(i===0?"Ahora":h.time)+'<br>'+SP.weatherIcon(h.code,h.is_day)+'</div>';}).join("")+'</div>'+chart);
+    ui.set(el,".js-large-days",(d.daily||[]).slice(0,7).map(function(day){return '<div class="wx-day">'+ui.esc(day.weekday.slice(0,3))+'<br>'+SP.weatherIcon(day.code,1)+'<br><b>'+ui.num(day.max)+'°</b><span>'+ui.num(day.min)+'°</span></div>';}).join(""));
+    var map=el.querySelector(".js-map");if(el.className.indexOf("active")>=0&&(map.getAttribute("data-key")!==d.latitude+","+d.longitude||Date.now()-radarFetchedAt>600000))drawMap(el,d);
+  }
+
   SP.registerScreen({
     id: "weather", name: "El tiempo", accent: "#f5c04a",
     endpoint: "weather", refreshMs: 5 * 60000,
-    render: render, update: update
+    render: elegantCurrent, update: currentUpdate
   });
+  SP.registerScreen({id:"weatherforecast",name:"Pronóstico",accent:"#f5c04a",endpoint:"weather",refreshMs:300000,render:elegantForecast,update:forecastUpdate});
 })(window.SP = window.SP || {});

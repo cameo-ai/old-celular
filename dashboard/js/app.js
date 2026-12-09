@@ -151,6 +151,7 @@
         localStorage.setItem(key, day);
       } catch(e) {}
 
+      recordNotice("weather:" + a.id, a.title + ": " + a.value + " °C", "weather");
       var box = document.createElement("div");
       box.style.cssText =
         "position:fixed;left:50%;top:50%;" +
@@ -246,7 +247,7 @@
     carouselTimer = null;
     if (S.mode === "carousel" && activeList().length > 1) {
       carouselTimer = setInterval(function () {
-        if (!settingsOpen() && !blackoutOn) step(1);
+        if (!settingsOpen() && !blackoutOn && (!noticePanel || noticePanel.style.display === "none")) step(1);
       }, S.interval * 1000);
     }
   }
@@ -422,6 +423,8 @@
     var off = S.off.enabled && inRange(h, S.off.from, S.off.to) && Date.now() > wakeUntil;
     var night = S.night.enabled && inRange(h, S.night.from, S.night.to);
     blackoutOn = off;
+    if (noticeButton) noticeButton.style.display = off ? "none" : "";
+    if (off && noticePanel) noticePanel.style.display = "none";
     document.getElementById("blackout").className = off ? "on" : "";
     var b = off ? 0 : (night ? S.night.brightness : -1); // -1 = brillo del sistema
     if (b !== lastBrightness) {
@@ -457,8 +460,60 @@
   }
 
   /* ---------- Avisos ---------- */
+  var notices = [];
+  var noticeButton = null, noticePanel = null;
+  try { notices = JSON.parse(localStorage.getItem("sp.notices.v1") || "[]"); } catch(e) {}
+  if (!Array.isArray(notices)) notices = [];
+  function saveNotices() {
+    try { localStorage.setItem("sp.notices.v1", JSON.stringify(notices)); } catch(e) {}
+    if (noticeButton) noticeButton.textContent = "Avisos (" + notices.filter(function(n){return !n.read;}).length + ")";
+    if (noticePanel && noticePanel.style.display !== "none") renderNotices();
+  }
+  function recordNotice(key, message, kind) {
+    var now = Date.now();
+    if (notices.some(function(n){return n.key === key && now - n.time < 3600000;})) return;
+    notices.unshift({key:key,message:String(message),kind:kind,time:now,read:false});
+    notices = notices.slice(0,100);
+    saveNotices();
+  }
+  function renderNotices() {
+    var list = noticePanel.querySelector(".notice-list");
+    list.textContent = "";
+    if (!notices.length) list.textContent = "No hay notificaciones.";
+    notices.forEach(function(n){
+      var item = document.createElement("div");
+      item.style.cssText = "padding:12px 0;border-bottom:1px solid #334e68;";
+      var title = document.createElement("div");
+      title.textContent = (n.read ? "" : "• ") + n.message;
+      var date = document.createElement("small");
+      date.style.color = "#a9bed0";
+      date.textContent = new Date(n.time).toLocaleString();
+      item.appendChild(title); item.appendChild(date); list.appendChild(item);
+    });
+  }
+  function installNotices() {
+    noticeButton = document.createElement("button");
+    noticeButton.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:1000;background:#20364c;color:white;border:1px solid #45627b;border-radius:12px;padding:8px 12px;";
+    noticePanel = document.createElement("div");
+    noticePanel.style.cssText = "display:none;position:fixed;right:12px;bottom:54px;width:360px;max-width:90vw;max-height:75vh;overflow:auto;z-index:1001;background:#15263a;color:white;border:1px solid #45627b;border-radius:16px;padding:16px;box-sizing:border-box;";
+    noticePanel.innerHTML = '<h2 style="margin:0 0 12px">Notificaciones</h2><div class="notice-list"></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button data-n="read">Marcar leídas</button><button data-n="clear">Borrar historial</button><button data-n="close">Cerrar</button></div>';
+    noticePanel.onclick = function(e) {
+      var action = e.target.getAttribute("data-n");
+      if (action === "read") { notices.forEach(function(n){n.read=true;}); saveNotices(); }
+      if (action === "clear" && window.confirm("¿Borrar el historial de notificaciones?")) { notices=[]; saveNotices(); }
+      if (action === "close") noticePanel.style.display="none";
+    };
+    noticeButton.onclick = function() {
+      noticePanel.style.display = noticePanel.style.display === "none" ? "block" : "none";
+      if (noticePanel.style.display === "block") renderNotices();
+    };
+    document.body.appendChild(noticeButton); document.body.appendChild(noticePanel);
+    saveNotices();
+  }
+
   var toastTimer = null;
   function toast(msg) {
+    recordNotice(msg.indexOf("El teléfono está") === 0 ? "device:heat" : "toast:" + msg, msg, "system");
     var t = document.getElementById("toast");
     t.innerHTML = ui.esc(msg); t.className = "show";
     clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 12000);
@@ -487,6 +542,7 @@
     build();
     bindGestures();
     bindSettings();
+    installNotices();
     window.addEventListener("resize", fit);
     fit();
     readBattery();

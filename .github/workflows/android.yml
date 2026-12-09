@@ -1,0 +1,66 @@
+# Compila SmartPanel.apk en GitHub (no hace falta Android Studio en tu ordenador).
+# Cada push genera el APK como "artefacto" descargable en la pestaña Actions.
+# Al crear una etiqueta v* (p. ej. v0.1.0) se publica además como Release.
+name: Android APK
+
+on:
+  push:
+    paths: ["android/**", ".github/workflows/android.yml"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Firma release opcional: define los secrets SMARTPANEL_KEYSTORE_B64,
+      # SMARTPANEL_KEYSTORE_PASSWORD, SMARTPANEL_KEY_ALIAS y SMARTPANEL_KEY_PASSWORD.
+      - name: Preparar keystore (opcional)
+        env:
+          KS_B64: ${{ secrets.SMARTPANEL_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/smartpanel.jks"
+            echo "SMARTPANEL_KEYSTORE=$RUNNER_TEMP/smartpanel.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Compilar APK
+        env:
+          SMARTPANEL_KEYSTORE_PASSWORD: ${{ secrets.SMARTPANEL_KEYSTORE_PASSWORD }}
+          SMARTPANEL_KEY_ALIAS: ${{ secrets.SMARTPANEL_KEY_ALIAS }}
+          SMARTPANEL_KEY_PASSWORD: ${{ secrets.SMARTPANEL_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          if [ -n "$SMARTPANEL_KEYSTORE" ]; then ./gradlew --no-daemon assembleRelease; fi
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/app-debug.apk ../out/SmartPanel-debug.apk
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then cp app/build/outputs/apk/release/app-release.apk ../out/SmartPanel.apk; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmartPanel-apk
+          path: out/*.apk
+
+      - name: Publicar Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk

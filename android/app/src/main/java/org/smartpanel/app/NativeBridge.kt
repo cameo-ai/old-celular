@@ -1,0 +1,69 @@
+package org.smartpanel.app
+
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import org.json.JSONObject
+
+/**
+ * Funciones nativas expuestas a la interfaz web como `window.SmartPanelNative`.
+ * Solo lectura del estado del teléfono y control de brillo: no ejecuta comandos.
+ */
+class NativeBridge(private val activity: MainActivity) {
+
+    @JavascriptInterface
+    fun getToken(): String = activity.prefs.token
+
+    @JavascriptInterface
+    fun getServerUrl(): String = activity.prefs.baseUrl
+
+    @JavascriptInterface
+    fun getAppVersion(): String = BuildConfigCompat.versionName(activity)
+
+    /** pct: 0–100 para fijar brillo; -1 para volver al brillo del sistema. */
+    @JavascriptInterface
+    fun setBrightness(pct: Int) {
+        activity.runOnUiThread {
+            val lp = activity.window.attributes
+            lp.screenBrightness = when {
+                pct < 0 -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                pct == 0 -> 0.01f
+                else -> (pct.coerceAtMost(100) / 100f)
+            }
+            activity.window.attributes = lp
+        }
+    }
+
+    /** {"level":87,"charging":true,"temp":31.5} */
+    @JavascriptInterface
+    fun getBattery(): String {
+        val i: Intent = activity.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?: return "{}"
+        val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+        val temp = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0
+        return JSONObject()
+            .put("level", if (level >= 0 && scale > 0) level * 100 / scale else JSONObject.NULL)
+            .put("charging", plugged != 0)
+            .put("temp", temp)
+            .toString()
+    }
+
+    /** Abre la pantalla de configuración (servidor y código de acceso). */
+    @JavascriptInterface
+    fun openSetup() {
+        activity.runOnUiThread { activity.openSetup() }
+    }
+}
+
+object BuildConfigCompat {
+    fun versionName(activity: MainActivity): String = try {
+        @Suppress("DEPRECATION")
+        activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: ""
+    } catch (e: Exception) {
+        ""
+    }
+}

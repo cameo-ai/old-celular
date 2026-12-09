@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SmartPanel</string>
+    <string name="setup_title">Conectar con SmartPanel Server</string>
+    <string name="setup_help">Introduce la dirección de la Orange Pi en tu red local (o su IP de Tailscale) y el código de acceso que muestra install.sh al terminar.</string>
+    <string name="server_label">Dirección del servidor</string>
+    <string name="server_hint">192.168.1.50  (puerto 8765 por defecto)</string>
+    <string name="token_label">Código de acceso</string>
+    <string name="token_hint">Código de solo lectura</string>
+    <string name="start_on_boot">Abrir SmartPanel al encender el teléfono</string>
+    <string name="home_mode">Usar SmartPanel como pantalla de inicio (kiosco más fiable)</string>
+    <string name="pin_app">Anclar la aplicación (impide salir por error)</string>
+    <string name="test">Probar conexión</string>
+    <string name="save">Guardar e iniciar</string>
+    <string name="testing">Comprobando…</string>
+</resources>

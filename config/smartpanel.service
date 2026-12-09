@@ -1,0 +1,30 @@
+[Unit]
+Description=SmartPanel Server (API de monitorización de solo lectura)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=smartpanel
+Group=smartpanel
+EnvironmentFile=/etc/smartpanel/smartpanel.env
+WorkingDirectory=/opt/smartpanel/server
+ExecStart=/opt/smartpanel/venv/bin/uvicorn main:app --host ${SMARTPANEL_HOST} --port ${SMARTPANEL_PORT} --proxy-headers --forwarded-allow-ips=127.0.0.1 --no-server-header
+Restart=always
+RestartSec=5
+
+# Endurecimiento: el servicio solo puede escribir su propia base de datos
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/smartpanel
+StateDirectory=smartpanel
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=200M
+CPUQuota=25%
+
+[Install]
+WantedBy=multi-user.target

@@ -2,6 +2,10 @@ package org.smartpanel.app
 
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.RingtoneManager
+import android.media.Ringtone
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.BatteryManager
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -12,6 +16,67 @@ import org.json.JSONObject
  * Solo lectura del estado del teléfono y control de brillo: no ejecuta comandos.
  */
 class NativeBridge(private val activity: MainActivity) {
+
+    private var alarm: Ringtone? = null
+
+    @JavascriptInterface
+    fun getAlarmSounds(): String {
+        val result = org.json.JSONArray()
+        val manager = RingtoneManager(activity)
+        manager.setType(RingtoneManager.TYPE_ALARM)
+        val cursor = manager.cursor
+        try {
+            while (cursor.moveToNext()) {
+                result.put(JSONObject()
+                    .put("name", cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX))
+                    .put("uri", manager.getRingtoneUri(cursor.position).toString()))
+            }
+        } finally {
+            cursor.close()
+        }
+        return result.toString()
+    }
+
+    @JavascriptInterface
+    fun playAlarm(sound: String) {
+        activity.runOnUiThread {
+            try {
+                alarm?.stop()
+                val manager = RingtoneManager(activity)
+                manager.setType(RingtoneManager.TYPE_ALARM)
+                val cursor = manager.cursor
+                var uri = RingtoneManager.getActualDefaultRingtoneUri(
+                    activity, RingtoneManager.TYPE_ALARM)
+                try {
+                    while (cursor.moveToNext()) {
+                        val candidate = manager.getRingtoneUri(cursor.position)
+                        if (candidate.toString() == sound) {
+                            uri = candidate
+                            break
+                        }
+                    }
+                } finally {
+                    cursor.close()
+                }
+                alarm = RingtoneManager.getRingtone(activity, uri)
+                alarm?.audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                alarm?.play()
+            } catch (_: Exception) {
+                alarm = null
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun stopAlarm() {
+        activity.runOnUiThread {
+            alarm?.stop()
+            alarm = null
+        }
+    }
 
     @JavascriptInterface
     fun getToken(): String = activity.prefs.token

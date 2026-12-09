@@ -56,7 +56,9 @@
     var stage = document.getElementById("stage");
     var w = window.innerWidth, h = window.innerHeight;
     var k = Math.min(w / 1280, h / 720);
-    var ox = (w - 1280 * k) / 2 + shift.x, oy = (h - 720 * k) / 2 + shift.y;
+    var logicalWidth = w / k;
+    stage.style.width = logicalWidth + "px";
+    var ox = shift.x, oy = (h - 720 * k) / 2 + shift.y;
     var t = "translate(" + ox.toFixed(1) + "px," + oy.toFixed(1) + "px) scale(" + k.toFixed(5) + ")";
     stage.style.webkitTransform = t;
     stage.style.transform = t;
@@ -93,12 +95,109 @@
     ui.set(def.el, ".js-pill-text", ui.esc(text));
   }
 
+
+  /* Alarmas meteorológicas */
+  var alarmAudio = null;
+
+  document.addEventListener("touchstart", function () {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !alarmAudio) alarmAudio = new AC();
+      if (alarmAudio) alarmAudio.resume();
+    } catch (e) {}
+  });
+
+  function alarmSound() {
+    if (!alarmAudio || alarmAudio.state !== "running") return;
+    for (var i = 0; i < 3; i++) {
+      var o = alarmAudio.createOscillator();
+      var g = alarmAudio.createGain();
+      var t = alarmAudio.currentTime + i * 0.55;
+      o.frequency.value = 660;
+      g.gain.value = 0.15;
+      o.connect(g);
+      g.connect(alarmAudio.destination);
+      o.start(t);
+      o.stop(t + 0.3);
+    }
+  }
+
+  function weatherAlarm(res) {
+    if (!res.data || res.stale || res.offline) return;
+    var c = res.data.current;
+    if (!c) return;
+
+    var now = new Date();
+    var day = now.getFullYear() + "-" +
+      (now.getMonth() + 1) + "-" + now.getDate();
+
+    var alerts = [
+      {id:"heat", value:c.max, limit:32,
+       title:"Alerta de alta temperatura",
+       color:"#ef5b5b"},
+      {id:"cold", value:c.min, limit:5,
+       title:"Alerta de baja temperatura",
+       color:"#4ea4f0"}
+    ];
+
+    alerts.forEach(function(a) {
+      if (typeof a.value !== "number" || !isFinite(a.value)) return;
+      if (a.id === "heat" && a.value < a.limit) return;
+      if (a.id === "cold" && a.value > a.limit) return;
+
+      var key = "sp.alarm." + a.id;
+      try {
+        if (localStorage.getItem(key) === day) return;
+        localStorage.setItem(key, day);
+      } catch(e) {}
+
+      var box = document.createElement("div");
+      box.style.cssText =
+        "position:fixed;left:50%;top:50%;" +
+        "transform:translate(-50%,-50%);" +
+        "z-index:9999;background:#15263a;" +
+        "padding:28px;border-radius:18px;" +
+        "width:340px;max-width:90%;text-align:center;" +
+        "box-shadow:0 0 0 200vmax rgba(0,0,0,.65);" +
+        "border:2px solid " + a.color;
+
+      box.innerHTML =
+        '<h2 style="color:' + a.color + '">' +
+        a.title + '</h2>' +
+        '<div style="font-size:64px;margin:18px 0">' +
+        a.value + ' °C</div>' +
+        '<p>Temperatura pronosticada para hoy</p>' +
+        '<button style="margin-top:20px;padding:12px 28px;' +
+        'border:0;border-radius:10px;font-size:18px;' +
+        'background:#334e68;color:white">Aceptar</button>';
+
+      box.querySelector("button").onclick = function() {
+
+        var nat = SP.api.native();
+        if (nat && nat.stopAlarm) nat.stopAlarm();
+        box.parentNode.removeChild(box);
+
+      };
+
+      document.body.appendChild(box);
+
+      var nat = SP.api.native();
+      if (nat && nat.playAlarm) {
+        nat.playAlarm(localStorage.getItem("sp.sound." + a.id) || "");
+      } else {
+        alarmSound();
+      }
+
+    });
+  }
+
   function fetchScreen(def, force) {
     if (!def.endpoint) { if (def.update) def.update(def.el, null); return; }
     var now = Date.now();
     if (!force && lastFetch[def.id] && now - lastFetch[def.id] < (def.refreshMs || 60000)) return;
     lastFetch[def.id] = now;
     SP.api.get(def.endpoint).then(function (res) {
+      if (def.id === "weather") weatherAlarm(res);
       if (res.data) def.update(def.el, res.data);
       if (res.offline) {
         setPill(def, "err", "Sin conexión · datos " + ui.ago(res.updatedAt));
@@ -210,6 +309,34 @@
     saveSettings(); applyMode(); applySchedule();
   }
 
+
+  function soundSettings() {
+    var nat = SP.api.native();
+    if (!nat || !nat.getAlarmSounds) {
+      return '<div class="hint">Requiere actualizar la app Android.</div>';
+    }
+    var sounds = [];
+    try { sounds = JSON.parse(nat.getAlarmSounds()); } catch(e) {}
+    return ["heat", "cold"].map(function(type) {
+      var selected = localStorage.getItem("sp.sound." + type) || "";
+      var options = '<option value="">Predeterminado del sistema</option>';
+      sounds.forEach(function(sound) {
+        options += '<option value="' + ui.esc(sound.uri) + '"' +
+          (selected === sound.uri ? ' selected' : '') + '>' +
+          ui.esc(sound.name) + '</option>';
+      });
+      return '<div style="margin:10px 0">' +
+        '<div style="margin-bottom:6px">' +
+        (type === "heat" ? "Alarma de calor" : "Alarma de frío") +
+        '</div><select style="width:65%;padding:8px;background:#20364c;color:white;border-radius:8px" ' +
+        'onchange="localStorage.setItem(\'sp.sound.' + type + '\',this.value)">' +
+        options + '</select> ' +
+        '<button style="padding:8px" onclick="SmartPanelNative.playAlarm(localStorage.getItem(\'sp.sound.' +
+        type + '\') || \'\')">Probar</button></div>';
+    }).join("") +
+    '<button style="padding:8px" onclick="SmartPanelNative.stopAlarm()">Detener sonido</button>';
+  }
+
   function renderSettings() {
     var root = document.getElementById("settings");
     var list = activeList();
@@ -245,6 +372,7 @@
           '<a class="chk' + (S.off.enabled ? " on" : "") + '" data-flag="off.enabled"><i></i>Pantalla en negro en este horario (toca para despertar)</a>' +
           stepper("off.from", "Desde las", 0, 23, ":00") + stepper("off.to", "Hasta las", 0, 23, ":00") + "</div>" +
         '<div class="set-block"><a class="chk' + (S.pixelShift ? " on" : "") + '" data-flag="pixelShift"><i></i>Protección contra imágenes estáticas (desplazamiento de píxeles)</a></div>' +
+        '<div class="set-block"><div class="lbl">Sonidos y alarmas</div>' + soundSettings() + '</div>' +
         '<div class="hint">' + (nat ? "App Android conectada · " + ui.esc(nat.getServerUrl ? nat.getServerUrl() : "") + (nat.openSetup ? ' · <a data-native-setup="1" style="color:var(--cyan)">Cambiar servidor / código</a>' : "") : "Modo navegador: el brillo se simula atenuando la imagen.") + "</div>" +
       "</div></div></div>";
   }
@@ -339,6 +467,10 @@
 
   /* ---------- Arranque ---------- */
   function tick() {
+    if (byId.weather && current !== "weather") {
+      fetchScreen(byId.weather, false);
+    }
+
     if (current) {
       var def = byId[current];
       refreshChrome(def);
@@ -361,6 +493,8 @@
     applyMode();
     applySchedule();
     setInterval(tick, 5000);
+
+
     setInterval(applySchedule, 30000);
     setInterval(readBattery, 60000);
     setInterval(pixelShift, 180000);

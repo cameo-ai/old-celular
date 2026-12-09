@@ -36,6 +36,7 @@ class MainActivity : Activity() {
 
     private lateinit var root: FrameLayout
     private var webView: WebView? = null
+    private var nativeBridge: NativeBridge? = null
     private val handler = Handler(Looper.getMainLooper())
 
     private var loadedOnce = false   // la interfaz se cargó al menos una vez (hay caché)
@@ -98,6 +99,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        nativeBridge?.stopAlarm()
         handler.removeCallbacksAndMessages(null)
         networkCallback?.let {
             try {
@@ -117,6 +119,7 @@ class MainActivity : Activity() {
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     private fun createWebView() {
+        nativeBridge?.stopAlarm()
         webView?.let { root.removeView(it); it.destroy() }
         val wv = WebView(this)
         wv.setBackgroundColor(Color.parseColor("#0C1825"))
@@ -146,7 +149,9 @@ class MainActivity : Activity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         }
 
-        wv.addJavascriptInterface(NativeBridge(this), "SmartPanelNative")
+        val bridge = NativeBridge(this)
+        nativeBridge = bridge
+        wv.addJavascriptInterface(bridge, "SmartPanelNative")
         wv.webViewClient = PanelClient()
         root.addView(wv, 0)
         webView = wv

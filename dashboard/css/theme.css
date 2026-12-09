@@ -281,3 +281,15 @@ table.tbl tr:last-child td { border-bottom: 0; }
 .temp-row .bar b { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--blue), var(--green)); }
 .temp-row .v { width: 60px; text-align: right; font-weight: 600; }
 .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12.5px; border: 1px solid currentColor; }
+
+/* SmartPanel: ancho adaptable */
+.screen, #settings { width: 100%; }
+#settings .sheet { left: 50%; transform: translateX(-50%); }
+#screen-weather .col-l { width: calc(50% - 12px); }
+#screen-weather .col-r { left: calc(50% + 12px); }
+#screen-weather .p-hourly { width: 100%; }
+#screen-weather .card { width: calc(50% - 6px); }
+#screen-weather .card:nth-child(odd) { left: calc(50% + 6px) !important; }
+
+/* Ajustes desplazables */
+.set-col { overflow-y: auto; padding-right: 8px; }

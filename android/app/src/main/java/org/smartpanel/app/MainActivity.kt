@@ -190,7 +190,19 @@ class MainActivity : Activity() {
             data.clipData?.let { clip -> for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri) }
             if (uris.isEmpty()) data.data?.let { uris.add(it) }
         }
-        callback?.onReceiveValue(uris.filter { it.scheme == "content" }.toTypedArray().takeIf { it.isNotEmpty() })
+        callback?.onReceiveValue(null)
+        val items = org.json.JSONArray()
+        for (uri in uris.filter { it.scheme == "content" }) {
+            var name = "Audio"
+            try {
+                contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) name = it.getString(0) ?: name
+                }
+            } catch (_: Exception) {}
+            nativeBridge?.registerMusic(uri)
+            items.put(org.json.JSONObject().put("name", name).put("url", uri.toString()))
+        }
+        webView?.evaluateJavascript("window.SP && SP.importMusic && SP.importMusic(" + items.toString() + ")", null)
     }
 
     private fun loadPanel() {

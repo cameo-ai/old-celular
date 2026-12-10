@@ -220,7 +220,33 @@
       recordNotice("monitor:"+a.id+":"+a.level,a.label+": "+a.value+(a.level===2?" · Crítico":a.level===1?" · Advertencia":" · Normalizado"),"monitor");
       if(a.level===2) audible=true;
     });
-    if(audible && !(S.monitorQuiet.enabled && inRange(new Date().getHours(),S.monitorQuiet.from,S.monitorQuiet.to))) alarmSound();
+    if(audible && !monitorSilent()) monitorSound();
+  }
+  function monitorSilent(){return S.monitorQuiet.enabled && inRange(new Date().getHours(),S.monitorQuiet.from,S.monitorQuiet.to);}
+  function monitorSound(){var n=SP.api.native();if(n&&n.playAlarm)n.playAlarm("");else alarmSound();}
+  function installMonitorTest(){
+    var key="sp.monitor.test.v1", banner=document.createElement("div");
+    banner.style.cssText="display:none;position:fixed;top:5px;left:50%;transform:translateX(-50%);z-index:1002;background:#59252b;color:white;border:2px solid #ef5350;border-radius:12px;padding:8px 16px;text-align:center;max-width:65vw";
+    function render(){
+      var saved;try{saved=JSON.parse(localStorage.getItem(key)||"null");}catch(e){}
+      banner.style.display=saved?"block":"none";
+      if(saved)banner.innerHTML='<strong>SIMULACIÓN · CPU 85 °C · CRÍTICO</strong><br><small>'+ui.esc(new Date(saved.time).toLocaleString())+' · '+(saved.silent?"Sin sonido (horario silencioso)":"Sonido solicitado")+'</small> <button>Confirmar</button>';
+    }
+    banner.onclick=function(e){if(e.target.tagName==="BUTTON"){localStorage.removeItem(key);render();}};
+    document.body.appendChild(banner);render();
+    noticePanel.insertAdjacentHTML("beforeend",'<div style="margin-top:16px;border-top:1px solid #45627b;padding-top:12px"><b>Pruebas de monitorización</b><br><button data-test="sound">Probar sonido</button> <button data-test="stop">Detener</button> <button data-test="visual">Simular CPU 85 °C</button></div>');
+    noticePanel.addEventListener("click",function(e){
+      var a=e.target.getAttribute("data-test"),n=SP.api.native();
+      if(a==="sound")monitorSound();
+      if(a==="stop"&&n&&n.stopAlarm)n.stopAlarm();
+      if(a==="visual"){
+        var silent=monitorSilent(), now=Date.now();
+        localStorage.setItem(key,JSON.stringify({time:now,silent:silent}));
+        recordNotice("monitor:test:"+now,"SIMULACIÓN: CPU 85 °C · "+(silent?"Silencio nocturno":"Sonido solicitado"),"monitor");
+        if(!silent)monitorSound();
+        noticePanel.style.display="none";render();
+      }
+    });
   }
   function monitorPoll(){
     if(monitorBusy || Date.now()-monitorLast<5000)return;
@@ -548,6 +574,7 @@
     };
     document.body.appendChild(noticeButton); document.body.appendChild(noticePanel);
     saveNotices();
+    installMonitorTest();
   }
 
   var toastTimer = null;

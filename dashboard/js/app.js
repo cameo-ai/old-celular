@@ -886,11 +886,68 @@
     mq(".mu-pick").onclick=function(){mq(".mu-files").click();};
     mq(".mu-files").onchange=function(){Array.prototype.forEach.call(this.files,function(f){tracks.push({name:f.name,url:URL.createObjectURL(f)});});this.value="";mq(".mu-status").textContent=tracks.length+" canciones en esta sesión";ml();};
     mq(".mu-play").onclick=function(){if(mi<0)mp(0);else if(tracks[mi].native&&rdNative&&rdNative.playMusic){if(rdPlaying){mp(mi);}else if(rdNative.getRadioState()==="Reproduciendo")rdNative.pauseMusic();else if(rdNative.getRadioState()==="Pausado")rdNative.resumeMusic();else mp(mi);}else if(ma.paused){rdStop();var p=ma.play();if(p&&p.catch)p.catch(function(){mq(".mu-status").textContent="No se pudo reproducir";});}else ma.pause();};mq(".mu-prev").onclick=function(){mp(mi-1);};mq(".mu-next").onclick=mn;mq(".mu-shuffle").onclick=function(){shuffle=!shuffle;this.textContent="Aleatorio: "+(shuffle?"sí":"no");};mq(".mu-repeat").onclick=function(){repeat=!repeat;this.textContent="Repetir: "+(repeat?"sí":"no");};ma.onended=function(){if(repeat){ma.currentTime=0;ma.play();}else if(shuffle||mi<tracks.length-1)mn();};ma.onplay=function(){mq(".mu-play").textContent="Pausar";};ma.onpause=function(){mq(".mu-play").textContent="Reproducir";};ma.onerror=function(){mq(".mu-status").textContent="Formato no compatible o archivo inaccesible";};ma.ontimeupdate=function(){mq(".mu-time").textContent=mt(ma.currentTime)+" / "+mt(ma.duration);mq(".mu-seek").value=isFinite(ma.duration)&&ma.duration>0?1000*ma.currentTime/ma.duration:0;};mq(".mu-seek").oninput=function(){if(mi>=0&&tracks[mi].native&&rdNative&&rdNative.seekMusic){try{rdNative.seekMusic(Math.floor(JSON.parse(rdNative.musicProgress()).duration*this.value/1000));}catch(e){}}else if(isFinite(ma.duration))ma.currentTime=ma.duration*this.value/1000;};ma.volume=.7;mq(".mu-vol").oninput=function(){ma.volume=this.value/100;if(mi>=0&&tracks[mi].native&&rdNative&&!rdPlaying)rdNative.setRadioVolume(+this.value);};ml();
-    var ph=byId.photos.el,pl=[],pi=-1,layer=0,playing=true,random=false,cover=false,lastPhoto=0,imgs=ph.querySelectorAll(".ph-image"),generation=0;
-    function pq(q){return ph.querySelector(q);}
-    function photoShow(i){if(!pl.length)return;pi=(i+pl.length)%pl.length;var next=1-layer,gen=++generation;imgs[next].onload=function(){if(gen!==generation)return;imgs[next].classList.add("on");imgs[layer].classList.remove("on");layer=next;pq(".ph-empty").style.display="none";};imgs[next].onerror=function(){if(gen===generation)pq(".ph-count").textContent="Error de imagen";};imgs[next].src="/photo/"+encodeURIComponent(pl[pi]);pq(".ph-count").textContent=(pi+1)+" / "+pl.length;lastPhoto=Date.now();}
+    var ph=byId.photos.el,pl=[],pi=-1,layer=0,playing=true,random=false,cover=false,lastPhoto=0,imgs=ph.querySelectorAll(".ph-image");
+    var imageRequest=null,listRequest=null,urls=[null,null];
+    function pq(s){return ph.querySelector(s);}
+    function photoFetch(path,req){
+      return fetch(path,{cache:"no-store",mode:"same-origin",redirect:"error",signal:req.signal,
+        headers:{Authorization:"Bearer "+SP.api.token()}}).then(function(r){
+        if(r.ok)return r;
+        var err=new Error("No se pudo cargar");
+        err.denied=r.status===401||r.status===403||r.status===503;
+        throw err;
+      });
+    }
+    function photoRelease(i){
+      imgs[i].onload=imgs[i].onerror=null;
+      imgs[i].removeAttribute("src");
+      if(urls[i]){URL.revokeObjectURL(urls[i]);urls[i]=null;}
+    }
+    function photoClear(message){
+      if(imageRequest){imageRequest.abort();imageRequest=null;}
+      pl=[];pi=-1;layer=0;
+      for(var i=0;i<imgs.length;i++){imgs[i].classList.remove("on");photoRelease(i);}
+      pq(".ph-empty").style.display="";
+      pq(".ph-count").textContent=message;
+    }
+    function photoShow(i){
+      if(!pl.length)return;
+      if(imageRequest)imageRequest.abort();
+      var req=new AbortController(),next=1-layer;
+      imageRequest=req;pi=(i+pl.length)%pl.length;lastPhoto=Date.now();
+      photoFetch("photo/"+encodeURIComponent(pl[pi]),req).then(function(r){return r.blob();}).then(function(blob){
+        if(imageRequest!==req)return;
+        if(!/^image\/(jpeg|png|webp|gif)$/i.test(blob.type))throw new Error("Formato de imagen inválido");
+        photoRelease(next);
+        urls[next]=URL.createObjectURL(blob);
+        imgs[next].onload=function(){
+          if(imageRequest!==req)return;
+          imgs[next].classList.add("on");imgs[layer].classList.remove("on");layer=next;
+          pq(".ph-empty").style.display="none";pq(".ph-count").textContent=(pi+1)+" / "+pl.length;
+        };
+        imgs[next].onerror=function(){
+          if(imageRequest===req){photoRelease(next);pq(".ph-count").textContent="Error de imagen";}
+        };
+        imgs[next].src=urls[next];
+      }).catch(function(err){
+        if(imageRequest!==req)return;
+        if(err.denied)photoClear("Acceso no autorizado");
+        else pq(".ph-count").textContent="Error de imagen";
+      });
+    }
     function photoNext(){photoShow(random&&pl.length>1?(pi+1+Math.floor(Math.random()*(pl.length-1)))%pl.length:pi+1);}
-    function photoRefresh(){fetch("/photos-list",{cache:"no-store"}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(d){pl=d.photos||[];if(pl.length)photoShow(0);else{generation++;for(var i=0;i<imgs.length;i++)imgs[i].classList.remove("on");pq(".ph-empty").style.display="";pq(".ph-count").textContent="0 fotos";}}).catch(function(){pq(".ph-count").textContent="Sin conexión";});}
+    function photoRefresh(){
+      if(listRequest)listRequest.abort();
+      var req=new AbortController();listRequest=req;
+      photoFetch("photos-list",req).then(function(r){return r.json();}).then(function(d){
+        if(listRequest!==req)return;
+        if(!Array.isArray(d.photos))throw new Error("Lista inválida");
+        pl=d.photos;
+        if(pl.length)photoShow(0);else photoClear("0 fotos");
+      }).catch(function(err){
+        if(listRequest===req)photoClear(err.denied?"Acceso no autorizado":"No se pudo cargar el álbum");
+      });
+    }
     pq(".ph-prev").onclick=function(){photoShow(pi-1);};pq(".ph-next").onclick=photoNext;pq(".ph-play").onclick=function(){playing=!playing;this.textContent=playing?"Pausar":"Continuar";lastPhoto=Date.now();};pq(".ph-random").onclick=function(){random=!random;this.textContent="Aleatorio: "+(random?"sí":"no");};pq(".ph-fit").onclick=function(){cover=!cover;for(var i=0;i<imgs.length;i++)imgs[i].style.objectFit=cover?"cover":"contain";this.textContent=cover?"Rellenar":"Ajustar";};pq(".ph-refresh").onclick=photoRefresh;pq(".ph-interval").value=localStorage.getItem("sp.photo.interval")||"10";pq(".ph-interval").onchange=function(){localStorage.setItem("sp.photo.interval",this.value);lastPhoto=Date.now();};photoRefresh();setInterval(function(){if(current==="photos"&&playing&&pl.length&&Date.now()-lastPhoto>=1000*Number(pq(".ph-interval").value))photoNext();},1000);
     var nara=node("div","",panel);node("h3","Nara",nara);node("p","Acceso a la interfaz de Nara en la red local.",nara);var nu=input("url","URL de Nara",nara);nu.value=data.nara||"";
     button("Guardar dirección",function(){if(validUrl(nu.value)){data.nara=nu.value;save();}},nara);

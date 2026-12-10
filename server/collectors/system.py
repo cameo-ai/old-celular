@@ -5,6 +5,7 @@ consulta con `systemctl is-active`, que no requiere privilegios.
 """
 from __future__ import annotations
 
+import json
 import platform
 import re
 import threading
@@ -41,7 +42,13 @@ def _net_rate():
         now = time.monotonic()
         counters = psutil.net_io_counters(pernic=True)
         stats = psutil.net_if_stats()
-        addresses = psutil.net_if_addrs()
+        addresses = {}
+        try:
+            result = subprocess.run(["ip", "-j", "-4", "addr", "show"], capture_output=True, text=True, timeout=2, check=True)
+            for entry in json.loads(result.stdout):
+                addresses[entry["ifname"]] = next((a["local"] for a in entry.get("addr_info", []) if a.get("family") == "inet"), None)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            pass
         primary = None
         try:
             with open("/proc/net/route") as routes:
@@ -67,7 +74,7 @@ def _net_rate():
             rate.update(rx_total_gb=round(io.bytes_recv/1e9,3),tx_total_gb=round(io.bytes_sent/1e9,3),speed=stats[primary].speed if primary in stats else None)
         for name, st in stats.items():
             if name=="lo" or name.startswith(("veth","br-")): continue
-            rate["interfaces"].append({"name":name,"up":st.isup,"ip":next((a.address for a in addresses.get(name,[]) if a.family==socket.AF_INET),None)})
+            rate["interfaces"].append({"name":name,"up":st.isup,"ip":addresses.get(name)})
         if not _probe_running and (not _probe_at or now-_probe_at>=30):
             _probe_running=True
             threading.Thread(target=_probe_internet,daemon=True).start()

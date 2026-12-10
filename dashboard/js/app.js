@@ -74,6 +74,7 @@
     var t = "translate(" + ox.toFixed(1) + "px," + oy.toFixed(1) + "px) scale(" + k.toFixed(5) + ")";
     stage.style.webkitTransform = t;
     stage.style.transform = t;
+    alignNoticePanel();
   }
 
   /* ---------- Construcción y actualización ---------- */
@@ -362,6 +363,7 @@
     // forzar reflow para que la transición se aplique
     void el.offsetWidth;
     el.className = "screen active";
+    placeWeatherControls(id);
     restartCarousel();
   }
 
@@ -715,7 +717,50 @@
 
   /* ---------- Avisos ---------- */
   var notices = [];
-  var noticeButton = null, noticePanel = null;
+  var noticeButton = null, noticePanel = null, weatherControls = null;
+
+  function installWeatherControls() {
+    var head = byId.weather && byId.weather.el.querySelector(".spw-top");
+    var settings = head && head.querySelector(".js-open-settings");
+    if (!settings) return;
+    weatherControls = document.createElement("div");
+    weatherControls.className = "spw-actions";
+    head.insertBefore(weatherControls, settings);
+    weatherControls.appendChild(settings);
+    head.parentNode.addEventListener("scroll", alignNoticePanel, { passive: true });
+  }
+
+  function placeWeatherControls(id) {
+    if (!weatherControls) return;
+    var host = id === "weather" ? weatherControls : document.body;
+    if (oneLaunch.parentNode !== host) {
+      if (host === weatherControls) {
+        host.insertBefore(oneLaunch, host.firstChild);
+        host.insertBefore(noticeButton, host.lastChild);
+      } else {
+        host.appendChild(oneLaunch);
+        host.appendChild(noticeButton);
+      }
+    }
+    alignNoticePanel();
+  }
+
+  function alignNoticePanel() {
+    if (!noticePanel || noticePanel.style.display === "none") return;
+    var anchored = weatherControls && noticeButton.parentNode === weatherControls;
+    noticePanel.classList.toggle("one-float-weather", !!anchored);
+    if (anchored) {
+      var box = noticeButton.getBoundingClientRect();
+      var top = Math.max(8, box.bottom + 7);
+      noticePanel.style.top = top + "px";
+      noticePanel.style.right = Math.max(12, window.innerWidth - box.right) + "px";
+      noticePanel.style.maxHeight = Math.min(window.innerHeight * 0.75, window.innerHeight - top - 8) + "px";
+    } else {
+      noticePanel.style.top = "";
+      noticePanel.style.right = "12px";
+      noticePanel.style.maxHeight = "75vh";
+    }
+  }
   try { notices = JSON.parse(localStorage.getItem("sp.notices.v1") || "[]"); } catch(e) {}
   if (!Array.isArray(notices)) notices = [];
   function saveNotices() {
@@ -761,7 +806,10 @@
     };
     noticeButton.onclick = function() {
       noticePanel.style.display = noticePanel.style.display === "none" ? "block" : "none";
-      if (noticePanel.style.display === "block") renderNotices();
+      if (noticePanel.style.display === "block") {
+        alignNoticePanel();
+        renderNotices();
+      }
     };
     document.body.appendChild(noticeButton); document.body.appendChild(noticePanel);
     saveNotices();
@@ -1029,6 +1077,7 @@
     installNotices();
     installTools();
     installOneMenu();
+    installWeatherControls();
     watchCarouselPauses();
     window.addEventListener("resize", fit);
     fit();
@@ -1047,3 +1096,4 @@
     setTimeout(function () { activeList().forEach(function (d) { if (d.id !== current) fetchScreen(d, false); }); }, 4000);
   };
 })(window.SP = window.SP || {});
+

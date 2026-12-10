@@ -492,22 +492,57 @@ function samsungWeather(SP, CSS) {
   CSS += "\n/* A fresh native image per entry, with the final pose always available as a fallback. */\n.spw-back .spw-still-figure.spw-mono-fijo{transform:translate(-50%,-100%)}\n.spw-back .spw-still-figure.spw-horizon-motion{max-width:none;transform:translate(-30%,-100%)}\n.spw[data-light=night] .spw-horizon-motion{filter:brightness(.83) saturate(.87)}\n.spw[data-light=dusk] .spw-horizon-motion{filter:brightness(.92) saturate(.90)}\n.spw-back[data-horizon-playing] .spw-mono-fijo,.spw-back[data-horizon-playing] .spw-still-shadow{visibility:hidden}\n";
   CSS += "\n.spw-overcast-air{display:none}\n.spw[data-sky=overcast] .spw-overcast-air{display:block;position:absolute;inset:0 0 27%;pointer-events:none;background:url(\"assets/illustrations/smartpanel-nubes-cubiertas.webp\") 50% bottom / 112% 100% no-repeat;filter:brightness(.91) saturate(.79)}\n.spw[data-sky=overcast] .spw-back::before{visibility:hidden}\n.spw[data-sky=overcast][data-light=dawn] .spw-overcast-air{filter:brightness(.81) sepia(.28) saturate(.75)}\n.spw[data-sky=overcast][data-light=dusk] .spw-overcast-air{filter:brightness(.70) sepia(.34) hue-rotate(318deg) saturate(.71)}\n.spw[data-sky=overcast][data-light=night] .spw-overcast-air{filter:brightness(.46) saturate(.81)}\n@media(prefers-reduced-motion:no-preference){.spw[data-sky=overcast] .spw-overcast-air{animation:spw-covered-sky 33s ease-in-out infinite alternate}@keyframes spw-covered-sky{from{background-position:46% bottom}to{background-position:54% bottom}}}\n@media(max-width:680px) and (orientation:portrait){.spw-preview[data-sky=overcast] .spw-overcast-air{inset:0 0 auto;height:425px}}\n";
   CSS += ".spw-back[data-mono-phase=brisa] .spw-still-shadow{visibility:visible}";
-  CSS += "\n.spw-wind-tree{--wind-slow:7s;--wind-lean:0deg;--wind-back:0deg;position:absolute;left:0;bottom:4.2%;height:70.5%;max-height:508px;transform:translateX(-49%);pointer-events:none;z-index:0;opacity:.73;filter:brightness(.77) saturate(.82) contrast(.97)}\n.spw-wind-tree .spw-wind-trunk{display:block;width:auto;height:100%}\n.spw-wind-tree .spw-wind-crown{width:100%;height:100%;position:absolute;left:0;top:0;transform-origin:50% 70%}\n.spw[data-light=night] .spw-wind-tree{opacity:.66;filter:brightness(.52) saturate(.66)}\n.spw[data-light=dusk] .spw-wind-tree{filter:brightness(.66) saturate(.73) sepia(.12)}\n.spw[data-light=dawn] .spw-wind-tree{filter:brightness(.72) saturate(.76) sepia(.12)}\n@media(max-width:680px) and (orientation:portrait){.spw-preview .spw-wind-tree{top:91px;bottom:auto;height:285px}}\n@media(prefers-reduced-motion:no-preference){\n  #screen-weather.active .spw-wind-tree[data-wind=on] .spw-wind-crown,.spw-preview .spw-wind-tree[data-wind=on] .spw-wind-crown{animation:spw-birch-breeze var(--wind-slow) cubic-bezier(.43,.04,.51,.97) infinite}\n}\n@keyframes spw-birch-breeze{0%,100%{transform:skewX(0deg)}26%{transform:skewX(var(--wind-back))}60%{transform:skewX(var(--wind-lean))}82%{transform:skewX(var(--wind-back))}}\n";
-  function paintWindTree(root,current){
-    var tree=root.querySelector(".spw-wind-tree");
-    if(!tree)return;
-    var speed=current.wind_speed;
-    speed=typeof speed==="number"&&isFinite(speed)?Math.max(0,Math.min(60,speed)):0;
-    var sway=Math.min(8,speed*.165);
-    tree.style.setProperty("--wind-lean",(-sway).toFixed(2)+"deg");
-    tree.style.setProperty("--wind-back",(sway*.37).toFixed(2)+"deg");
-    tree.style.setProperty("--wind-slow",Math.max(2.15,7.1-speed*.10).toFixed(2)+"s");
-    tree.setAttribute("data-wind",speed>=2?"on":"off");
+  CSS += "\n.spw-wind-grass{position:absolute;inset:auto 0 0;height:15.5%;overflow:hidden;visibility:hidden;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 24%,#000 84%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0%,#000 24%,#000 84%,transparent 100%)}\n.spw-grass-raster{position:absolute;inset:0;overflow:hidden}\n.spw-grass-paint{position:absolute;left:0;right:0;pointer-events:none}\n.spw-grass-defs{position:absolute;width:0;height:0;pointer-events:none}\n@media(prefers-reduced-motion:no-preference){#screen-weather.active .spw-wind-grass[data-grass-wind=on]{visibility:visible}}\n@media(max-width:680px) and (orientation:portrait){.spw-preview .spw-wind-grass{top:366px;bottom:auto;height:59px}}\n";
+  function paintGrassWind(root,speed){
+    var band=root.querySelector(".spw-wind-grass"),back=band&&band.parentNode;
+    if(!band||!back||!window.matchMedia||!window.MutationObserver||!window.CSS||
+      !(window.CSS.supports("-webkit-mask-image","linear-gradient(black,transparent)")||window.CSS.supports("mask-image","linear-gradient(black,transparent)")))return;
+    var state=root._grassWind;
+    if(!state){
+      var filter=root.querySelector(".spw-grass-defs"),warp=filter&&filter.querySelector("feDisplacementMap"),
+          anim=filter&&filter.querySelector("animate"),paint=band.querySelector(".spw-grass-paint"),screen=root.closest(".screen");
+      if(!warp||!anim||!screen||typeof anim.beginElement!=="function")return;
+      var reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+      state=root._grassWind={speed:0,running:false,period:null};
+      state.sync=function(){
+        var on=state.speed>=2&&!reduced.matches&&!document.hidden&&screen.classList.contains("active");
+        var period=Math.max(2.25,7.1-state.speed*.085).toFixed(2)+"s";
+        if(!on){
+          if(state.running)try{anim.endElement();}catch(e){}
+          state.running=false;band.setAttribute("data-grass-wind","off");
+          return;
+        }
+        // Copy the photograph at exactly the same full-scene scale and position;
+        // only the thin, feathered strip at the foot of the scene is displaced.
+        var style=getComputedStyle(back);
+        paint.style.height=back.offsetHeight+"px";paint.style.top=-band.offsetTop+"px";
+        paint.style.backgroundImage=style.backgroundImage;
+        paint.style.backgroundPosition=style.backgroundPosition;
+        paint.style.backgroundSize=style.backgroundSize;
+        paint.style.backgroundRepeat=style.backgroundRepeat;
+        warp.setAttribute("scale",Math.min(28,state.speed*.62).toFixed(2));
+        if(!state.running||period!==state.period){
+          if(state.running)try{anim.endElement();}catch(e){}
+          anim.setAttribute("dur",period);
+          try{anim.beginElement();}catch(e){return;}
+          state.running=true;state.period=period;
+        }
+        band.setAttribute("data-grass-wind","on");
+      };
+      var observer=new MutationObserver(state.sync);
+      observer.observe(screen,{attributes:true,attributeFilter:["class"]});
+      if(reduced.addEventListener)reduced.addEventListener("change",state.sync);
+      else if(reduced.addListener)reduced.addListener(state.sync);
+      document.addEventListener("visibilitychange",state.sync);
+      window.addEventListener("resize",state.sync);
+    }
+    state.speed=typeof speed==="number"&&isFinite(speed)?Math.max(0,Math.min(65,speed)):0;
+    state.sync();
   }
   function render(){
     var heading="spw-title-"+(++id);
     window.setTimeout(function(){mountWeatherWalker(heading);},0);
-    return '<style>'+CSS+'</style><main class="spw" aria-label="Tiempo actual"><div class="spw-back" aria-hidden="true"><span class="spw-overcast-air"></span><span class="spw-wind-tree" data-wind="off" aria-hidden="true"><img class="spw-wind-trunk" src="assets/illustrations/smartpanel-abedul-tronco.webp" alt="" decoding="async"><img class="spw-wind-crown" src="assets/illustrations/smartpanel-abedul-copa.webp" alt="" decoding="async"></span><span class="spw-still-shadow"></span><img class="spw-still-figure spw-mono spw-mono-fijo" src="assets/illustrations/smartpanel-horizonte-fijo.webp" alt="" decoding="async"></div><header class="spw-top"><div><time class="js-clock"></time><span class="js-pill searchbox" role="status"><span class="js-pill-text">Conectando…</span></span></div><button type="button" class="spw-btn js-open-settings">Ajustes</button></header>'+
+    return '<style>'+CSS+'</style><main class="spw" aria-label="Tiempo actual"><div class="spw-back" aria-hidden="true"><span class="spw-overcast-air"></span><span class="spw-wind-grass" data-grass-wind="off" aria-hidden="true"><span class="spw-grass-raster" style="filter:url(#'+heading+'-grass)"><span class="spw-grass-paint"></span></span></span><svg class="spw-grass-defs" aria-hidden="true" focusable="false" width="0" height="0"><defs><filter id="'+heading+'-grass" x="-4%" y="0%" width="108%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".028 .073" numOctaves="2" seed="11" result="grassNoise"></feTurbulence><feOffset in="grassNoise" result="grassFlow"><animate attributeName="dx" values="0;9;18;8;0" keyTimes="0;.21;.52;.81;1" dur="7s" begin="indefinite" repeatCount="indefinite"></animate></feOffset><feColorMatrix in="grassFlow" type="matrix" values="1 0 0 0 0  0 0 0 0 .5  0 0 1 0 0  0 0 0 1 0" result="grassHorizontal"></feColorMatrix><feDisplacementMap in="SourceGraphic" in2="grassHorizontal" scale="0" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs></svg><span class="spw-still-shadow"></span><img class="spw-still-figure spw-mono spw-mono-fijo" src="assets/illustrations/smartpanel-horizonte-fijo.webp" alt="" decoding="async"></div><header class="spw-top"><div><time class="js-clock"></time><span class="js-pill searchbox" role="status"><span class="js-pill-text">Conectando…</span></span></div><button type="button" class="spw-btn js-open-settings">Ajustes</button></header>'+
       '<div class="spw-wrap"><section class="spw-hero" aria-labelledby="'+heading+'"><h1 class="spw-city" id="'+heading+'">Tiempo actual</h1><div class="spw-now">—</div><p class="spw-cond"></p><div class="spw-detail"></div><div class="spw-stamp"></div></section>'+
       '<div class="spw-cards"><section class="spw-card spw-hourly" aria-label="Pronóstico por hora"><p class="spw-summary">Esperando datos del tiempo…</p><div class="spw-hour-data"></div><button type="button" class="spw-link" data-w="forecast" disabled>Previsión de 48 horas <span aria-hidden="true">›</span></button></section>'+
       '<section class="spw-card spw-today" aria-label="Condiciones de hoy"><p class="spw-kicker"></p><div class="spw-today-line"><div class="spw-today-copy"></div><strong class="spw-today-number"></strong></div><div class="spw-pagination" aria-label="Datos de hoy">'+["Temperatura","Viento","Índice UV","Presión","Humedad","Visibilidad"].map(function(n,i){return '<button type="button" class="spw-page" data-w="metric" data-n="'+i+'" aria-label="'+n+'" aria-pressed="'+(i===0)+'"><i></i></button>';}).join("")+'</div></section>'+
@@ -633,12 +668,13 @@ function samsungWeather(SP, CSS) {
     if(root.getAttribute("data-light")!==light)root.setAttribute("data-light",light);
     root.setAttribute("data-sky",sky);
     root.setAttribute("data-clouds",typeof code==="number"&&code>=1&&sky!=="fog"?"on":"off");
+    paintGrassWind(root,d.current.wind_speed);
   }
 
   function update(el,d){
     var root=el.querySelector(".spw");if(!root||!d||!d.current)return;
     var c=d.current,t=d.today||{},out=[];
-    root._weather=d;paintWindTree(root,c);bind(root);root.setAttribute("data-forecast","");paintScene(root,d);trackLight(root);root.querySelector('[data-w="forecast"]').disabled=!(d.hourly&&d.hourly.length);
+    root._weather=d;bind(root);root.setAttribute("data-forecast","");paintScene(root,d);trackLight(root);root.querySelector('[data-w="forecast"]').disabled=!(d.hourly&&d.hourly.length);
     put(root,".spw-city",esc((d.place||"").split(",")[0]||"Tiempo actual"));
     put(root,".spw-now",deg(c.temp));put(root,".spw-cond",esc(c.desc||""));
     put(root,".spw-detail","↑ "+deg(c.max)+" / ↓ "+deg(c.min)+"<br>Sensación térmica "+deg(c.feels_like));

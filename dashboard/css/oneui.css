@@ -153,3 +153,11 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
 #stage #screen-agenda .ag-days button.today.has-event:after{width:15px;height:5px;left:50%;transform:translateX(-50%);background:#ff7b89;box-shadow:0 0 0 1px #3b2028}
 #stage #screen-agenda .ag-days button.selected:is(.today,.has-event){outline:2px solid #eef7ff;outline-offset:-4px}
 #stage #screen-agenda .ag-days button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* On the main weather screen, put the two launchers beside Ajustes. */
+#stage #screen-weather .spw-top > .spw-actions{flex:none;margin-left:18px;gap:0}
+#stage #screen-weather .spw-actions > button + button{margin-left:8px}
+#stage #screen-weather .spw-actions > .one-dock,#stage #screen-weather .spw-actions > .one-puck{position:static!important;transform:none;min-height:42px}
+#stage #screen-weather .spw-actions > .one-dock svg{pointer-events:none}
+.one-float.one-float-weather{bottom:auto!important}
+

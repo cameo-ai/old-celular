@@ -311,10 +311,122 @@ function naturalIcon(code,day){
     var map=el.querySelector(".js-map");if(map&&(map.getAttribute("data-key")!==d.latitude+","+d.longitude||Date.now()-radarFetchedAt>600000))drawMap(el,d);
   }
 
+/* SmartPanel: tema nocturno para Tiempo actual. No cambia la API. */
+function samsungWeather(SP, CSS) {
+  "use strict";
+  var esc=SP.ui.esc, id=0;
+  var icon={
+    cloud:'<path fill="#fff" d="M7.4 23a5.6 5.6 0 0 1-1.1-11.1 8.1 8.1 0 0 1 15.3-1.5A6.4 6.4 0 0 1 20.9 23z"/>',
+    sun:'<circle cx="14" cy="14" r="8.5" fill="#ffcc59"/>',
+    dawn:'<path fill="#ffcc59" d="M4 20a10 10 0 0 1 20 0z"/><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" d="M2.5 21h5l2.3-2.4 3 2.4h13"/>',
+    moon:'<path fill="#e2edff" d="M13 4a10 10 0 1 0 11 12.6A8.6 8.6 0 0 1 13 4z"/>',
+    rain:'<path fill="#fff" d="M7.4 17a4.5 4.5 0 0 1-.8-8.9 6.6 6.6 0 0 1 12.4-1.3A5.2 5.2 0 0 1 19 17z"/><path d="m9 21-1 3m6-3-1 3m6-3-1 3" stroke="#9acffa" stroke-width="2" stroke-linecap="round"/>',
+    mist:'<path d="M4 9h20M7 14h14M4 19h20" stroke="#e7f1ff" stroke-width="2" stroke-linecap="round"/>',
+    snow:'<path d="M14 4v20M5 9l18 10M5 19 23 9" stroke="#e0f0ff" stroke-width="2.2" stroke-linecap="round"/>',
+    storm:'<path d="M7 16a4.5 4.5 0 0 1 0-9 6 6 0 0 1 11-1 5 5 0 0 1 2 10z" fill="#fff"/><path d="m15 14-5 7h4l-1 5 5-8h-4z" fill="#ffcb54"/>',
+    therm:'<path d="M12 5a2.5 2.5 0 0 1 5 0v11a5.4 5.4 0 1 1-5 0Z" fill="#dceeff"/><path stroke="#7598bf" stroke-width="2.3" d="M14.5 5v12"/>'
+  };
+  function svg(key){return '<svg viewBox="0 0 28 28" aria-hidden="true">'+icon[key]+'</svg>';}
+  function shape(code,day){return svg(code==null?"cloud":code===0?(day===0||day===false?"moon":"sun"):code<=3?"cloud":code<=48?"mist":[71,73,75,77,85,86].indexOf(code)>=0?"snow":code>=95?"storm":"rain");}
+  function num(v){return typeof v==="number"&&isFinite(v)?Math.round(v):null;}
+  function deg(v){var n=num(v);return n===null?"—":n+"°";}
+  function unit(v,u){var n=num(v);return n===null?"—":n+u;}
+  function time(t){var m=/^(\d{1,2}):(\d\d)$/.exec(t||"");if(!m)return t||"—";var h=Number(m[1]);return (h%12||12)+(m[2]==="00"?"":":"+m[2])+(h<12?" a. m.":" p. m.");}
+  function put(root,key,html){var el=root.querySelector(key);if(el)el.innerHTML=html;}
+  function read(d,key){return d&&d.current?d.current[key]:null;}
+  function chartHours(list,key){
+    if(!list.length)return '<span class="spw-empty">Pronóstico no disponible</span>';
+    var values=list.map(function(h){return num(h.temp);}).filter(function(n){return n!==null;});
+    var lo=Math.min.apply(null,values),hi=Math.max.apply(null,values),span=Math.max(5,hi-lo),center=(hi+lo)/2;
+    var w=list.length*100, chunks=[],series=[];
+    list.forEach(function(h,i){if(h.dawn)return;var n=num(h.temp);if(n===null){if(series.length)chunks.push(series);series=[];}else series.push([(i+.5)*100,26-(n-center)/span*30]);});
+    if(series.length)chunks.push(series);
+    function row(fn){return '<div class="spw-row">'+list.map(function(h,i){return '<div class="spw-hour">'+fn(h,i)+'</div>';}).join("")+'</div>';}
+    return '<div class="spw-hours-scroll" tabindex="0" aria-label="Pronóstico por hora"><div class="spw-hours" style="min-width:'+Math.max(100,Math.round(list.length/6*100))+'%">'+
+      row(function(h,i){return '<span>'+esc(h.dawn?time(h.time):(key==="current"&&i===0?"Ahora":time(h.time)))+'</span>'+(h.dawn?svg("dawn"):h.code==null?'':shape(h.code,h.is_day))+(h.dawn?'<strong class="spw-sunrise">Amanecer</strong>':'<strong>'+deg(h.temp)+'</strong>');})+
+      '<svg class="spw-chart" viewBox="0 0 '+w+' 53" preserveAspectRatio="none" aria-hidden="true">'+chunks.map(function(points){return '<polyline points="'+points.map(function(p){return p.join(",");}).join(" ")+'" fill="none" stroke="#b8ccdf" stroke-width="2" vector-effect="non-scaling-stroke"/>'+points.map(function(p){return '<ellipse cx="'+p[0]+'" cy="'+p[1]+'" rx="5" ry="4" fill="white"/>';}).join("");}).join("")+'</svg>'+
+      row(function(h){return h.dawn?'':'<span class="spw-rain">'+(h.pop==null?"—":'<em aria-hidden="true">♦</em> '+unit(h.pop,"%"))+'</span>';})+'</div></div>';
+  }
+  function items(d){
+    var list=(d.hourly||[]).slice(0,6);
+    var dawn=d.today&&d.today.sunrise;
+    if(dawn&&list.length){for(var i=1;i<list.length;i++){var prior=list[i-1],next=list[i];if(prior.date===next.date&&prior.time<dawn&&dawn<next.time&&(!d.today.date||d.today.date===prior.date)){list.splice(i,0,{time:dawn,dawn:true});break;}}}
+    return list;
+  }
+  function render(){
+    var heading="spw-title-"+(++id);
+    return '<style>'+CSS+'</style><main class="spw" aria-label="Tiempo actual"><div class="spw-back" aria-hidden="true"></div><header class="spw-top"><div><time class="js-clock"></time><span class="js-pill searchbox" role="status"><span class="js-pill-text">Conectando…</span></span></div><button type="button" class="spw-btn js-open-settings">Ajustes</button></header>'+
+      '<div class="spw-wrap"><section class="spw-hero" aria-labelledby="'+heading+'"><h1 class="spw-city" id="'+heading+'">Tiempo actual</h1><div class="spw-now">—</div><p class="spw-cond"></p><div class="spw-detail"></div><div class="spw-stamp"></div></section>'+
+      '<div class="spw-cards"><section class="spw-card spw-hourly" aria-label="Pronóstico por hora"><p class="spw-summary">Esperando datos del tiempo…</p><div class="spw-hour-data"></div><button type="button" class="spw-link" data-w="forecast" disabled>Previsión de 48 horas <span aria-hidden="true">›</span></button></section>'+
+      '<section class="spw-card spw-today" aria-label="Condiciones de hoy"><p class="spw-kicker"></p><div class="spw-today-line"><div class="spw-today-copy"></div><strong class="spw-today-number"></strong></div><div class="spw-pagination" aria-label="Datos de hoy">'+["Temperatura","Viento","Índice UV","Presión","Humedad","Visibilidad"].map(function(n,i){return '<button type="button" class="spw-page" data-w="metric" data-n="'+i+'" aria-label="'+n+'" aria-pressed="'+(i===0)+'"><i></i></button>';}).join("")+'</div></section>'+
+      '<section class="spw-card spw-outlook" aria-label="Pronóstico diario"></section></div></div>'+
+      '<div class="spw-sheet" hidden><section class="spw-dialog" role="dialog" aria-modal="true" aria-label="Previsión de 48 horas"><header class="spw-dtop"><h2>Previsión de 48 horas</h2><button type="button" class="spw-btn" data-w="close">Cerrar</button></header><div class="spw-hourly spw-sheet-hours"></div><footer class="spw-nav"><button type="button" class="spw-btn" data-w="prev">Anterior</button><span class="spw-range" aria-live="polite"></span><button type="button" class="spw-btn" data-w="next">Siguiente</button></footer></section></div></main>';
+  }
+  function metric(root,n){
+    var d=root._weather||{}, c=d.current||{}, prev=d.yesterday||{}, diff=num(c.max)!==null&&num(prev.max)!==null?Math.round(c.max-prev.max):null, rows=[
+      [svg("therm")+"Temperatura de hoy",diff===null?"Máxima y mínima previstas":diff===0?"Máxima igual a la de ayer":diff<0?"Temperatura más baja que ayer":"Temperatura más alta que ayer",diff===null?deg(c.max)+" / "+deg(c.min):Math.abs(diff)+"°"+(diff<0?"↓":diff>0?"↑":"")],
+      [(SP.icons.wind||"")+"Viento","Rachas: "+unit(c.wind_gusts," km/h"),unit(c.wind_speed," km/h")],
+      [(SP.icons.sun||"")+"Índice UV",c.uv_label||"Sin datos",unit(c.uv,"")],
+      [(SP.icons.gauge||"")+"Presión",c.pressure_trend==null?"Sin tendencia":c.pressure_trend<0?"Bajando":c.pressure_trend>0?"Subiendo":"Estable",unit(c.pressure," hPa")],
+      [(SP.icons.drop||"")+"Humedad","Punto de rocío: "+deg(c.dew_point),unit(c.humidity,"%")],
+      [(SP.icons.eye||"")+"Visibilidad","Precipitación: "+(typeof c.precipitation==="number"?c.precipitation+" mm":"—"),unit(c.visibility_km," km")]
+    ], r=rows[n]||rows[0];
+    root._metric=n;
+    put(root,".spw-kicker",r[0]);put(root,".spw-today-copy",esc(r[1]));put(root,".spw-today-number",esc(r[2]));
+    var btn=root.querySelectorAll(".spw-page");for(var i=0;i<btn.length;i++)btn[i].setAttribute("aria-pressed",i===n?"true":"false");
+  }
+  function sheet(root){
+    var all=(root._weather.hourly||[]).slice(0,48),last=Math.max(0,Math.ceil(all.length/6)-1),p=Math.max(0,Math.min(last,root._page||0)),hs=all.slice(p*6,p*6+6);
+    root._page=p;
+    put(root,".spw-sheet-hours",chartHours(hs,"forecast"));
+    put(root,".spw-range",all.length?(p*6+1)+"–"+(p*6+hs.length)+" de "+all.length+" h":"Sin datos");
+    root.querySelector('[data-w="prev"]').disabled=p===0;
+    root.querySelector('[data-w="next"]').disabled=p>=last;
+  }
+  function bind(root){
+    if(root._bound)return;root._bound=true;
+    var overlay=root.querySelector(".spw-sheet"), open=root.querySelector('[data-w="forecast"]');
+    function close(){overlay.hidden=true;open.focus();}
+    root.addEventListener("click",function(e){
+      if(e.target===overlay){close();return;}
+      var t=e.target;while(t&&t!==root&&!t.getAttribute("data-w"))t=t.parentElement;
+      if(!t||t===root)return;
+      var k=t.getAttribute("data-w");
+      if(k==="metric"){metric(root,Number(t.getAttribute("data-n")));return;}
+      if(k==="close"){close();return;}
+      if(!root._weather)return;
+      if(k==="forecast"){if(overlay.hidden){root._page=0;overlay.hidden=false;sheet(root);root.querySelector('[data-w="close"]').focus();}}
+      if(k==="prev"||k==="next"){root._page+=(k==="next"?1:-1);sheet(root);}
+    });
+    ["touchstart","touchmove","touchend"].forEach(function(k){root.addEventListener(k,function(e){var n=e.target;while(n&&n!==root){if(n.classList&&(n.classList.contains("spw-hours-scroll")||n.classList.contains("spw-sheet"))){e.stopPropagation();return;}n=n.parentElement;}},{passive:true});});
+    root.addEventListener("keydown",function(e){if(e.target.classList&&e.target.classList.contains("spw-hours-scroll")&&(e.key==="ArrowLeft"||e.key==="ArrowRight"))e.stopPropagation();if(overlay.hidden)return;if(e.key==="Escape"){e.preventDefault();close();}if(e.key==="Tab"){var buttons=overlay.querySelectorAll("button:not([disabled])"), a=buttons[0],b=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus();}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus();}}});
+  }
+  function update(el,d){
+    var root=el.querySelector(".spw");if(!root||!d||!d.current)return;
+    var c=d.current,t=d.today||{},out=[];
+    root._weather=d;bind(root);root.querySelector('[data-w="forecast"]').disabled=!(d.hourly&&d.hourly.length);root.classList.toggle("day",c.is_day===true||c.is_day===1);
+    put(root,".spw-city",esc((d.place||"").split(",")[0]||"Tiempo actual"));
+    put(root,".spw-now",deg(c.temp));put(root,".spw-cond",esc(c.desc||""));
+    put(root,".spw-detail","↑ "+deg(c.max)+" / ↓ "+deg(c.min)+"<br>Sensación térmica "+deg(c.feels_like));
+    var obs=c.time||(d.observed_at||"").slice(11,16);
+    put(root,".spw-stamp",esc(t.weekday||"")+(obs?" · "+esc(time(obs)):""));
+    put(root,".spw-summary",esc(d.summary||"Pronóstico para las próximas horas"));
+    put(root,".spw-hour-data",chartHours(items(d),"current"));
+    metric(root,root._metric||0);
+    if(d.yesterday)out.push({weekday:"Ayer",min:d.yesterday.min,max:d.yesterday.max,code:d.yesterday.code});
+    out.push({weekday:"Hoy",min:c.min,max:c.max,code:c.code,pop:c.precip_prob});
+    out=out.concat((d.daily||[]).filter(function(x){return !t.date||x.date!==t.date;}).slice(0,d.yesterday?1:2));
+    put(root,".spw-outlook",out.map(function(x){return '<div class="spw-day-row"><span>'+esc(x.weekday||"")+'</span><span>'+unit(x.pop,"%")+'</span>'+(x.code==null?'<span></span>':shape(x.code,1))+'<strong>'+deg(x.max)+' '+deg(x.min)+'</strong></div>';}).join(""));
+    if(!root.querySelector(".spw-sheet").hidden)sheet(root);
+  }
+  return {render:render,update:update};
+}
+
+  var samsung = samsungWeather(SP, ".spw{position:absolute;inset:0;overflow:auto;background:#06204a;color:#fff;font:inherit;line-height:1.35;isolation:isolate;--soft:#d1ddef;--glass:rgba(3,25,61,.64);--rule:rgba(205,229,255,.19)}\n.spw *{box-sizing:border-box}.spw h1,.spw h2,.spw p{margin:0}.spw button{font:inherit;color:inherit;cursor:pointer}.spw button:focus-visible{outline:2px solid #fff;outline-offset:3px}.spw-back{position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(4,22,58,.13),rgba(4,22,58,.08) 47%,rgba(2,18,49,.44) 72%,rgba(2,18,49,.58)),linear-gradient(0deg,#061937 0%,transparent 32%),url(\"assets/illustrations/samsung-night.webp\");background-size:cover;background-position:center 52%;background-repeat:no-repeat;z-index:-1}.spw.day .spw-back{filter:brightness(1.2) saturate(.86)}.spw-top{display:flex;justify-content:space-between;align-items:center;padding:0 4%;height:68px;font-size:17px;position:relative}.spw-top > div{display:flex;gap:18px;align-items:center}.spw-top .searchbox{position:static;width:auto;min-width:0;height:auto;background:none;border:none;padding:0;margin:0;font-size:13px;color:#e4ebf5;box-shadow:none}.spw-btn{border:1px solid #fff4;background:#0a2456a8;border-radius:99px;padding:9px 16px;min-height:42px}.spw-wrap{display:grid;grid-template-columns:.85fr 1.15fr;gap:4%;padding:8px 4% 72px;max-width:1800px;margin:0 auto}.spw-hero{min-width:0;padding:14px 0 0;align-self:start;text-shadow:0 2px 13px #06143390}.spw .spw-city{font-size:39px;font-weight:700;letter-spacing:-.7px}.spw-now{font-size:142px;line-height:1.05;letter-spacing:-9px;font-weight:400;margin:19px 0 4px}.spw-cond{font-size:37px;font-weight:650;line-height:1.2}.spw-detail{font-size:22px;font-weight:550;margin-top:38px;line-height:1.45}.spw-stamp{font-size:19px;color:#edf4ff;margin-top:2px}.spw-cards{display:grid;gap:13px;align-content:start;min-width:0}.spw-card{min-width:0;border-radius:29px;background:var(--glass);overflow:hidden}.spw-hourly{padding:19px 23px 10px;background:linear-gradient(175deg,rgba(5,27,71,.70),rgba(2,35,55,.85));}.spw-summary{font-size:19px;font-weight:650;line-height:1.55;padding-bottom:12px;border-bottom:1px solid var(--rule);min-height:43px}.spw-hours-scroll{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;touch-action:pan-x}.spw-hours{min-width:100%;padding-top:13px}.spw-row{display:flex}.spw-hour{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}.spw-hour strong{display:block;margin-top:3px;color:#fff;font-size:25px;font-weight:650}.spw-hour .spw-sunrise{font-size:15px;margin:10px 0 5px}.spw-hour svg{display:block;width:33px;height:33px;margin:7px auto 0}.spw-chart{display:block;width:100%;height:53px;margin-top:0;overflow:visible}.spw-rain{font-size:13px;color:#e0eaf5}.spw-rain em{color:#a3bfce;font-style:normal}.spw-link{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:7px 0 0 auto;padding:7px 0;min-height:38px;background:none;border:0;font-size:16px;color:#e6efff!important}.spw-link span{font-size:27px;line-height:.6}.spw-today{padding:15px 23px 9px;min-height:109px}.spw-kicker{display:flex;align-items:center;gap:8px;color:#e1eafa;font-size:16px}.spw-kicker svg{width:20px;height:20px}.spw-today-line{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:5px}.spw-today-copy{font-size:19px;font-weight:650}.spw-today-number{font-size:33px;white-space:nowrap;letter-spacing:-.8px}.spw-pagination{display:flex;justify-content:center;gap:1px;margin-top:3px}.spw-page{width:30px;height:26px;border:0;background:none;display:grid;place-items:center}.spw-page i{width:7px;height:7px;background:#a9bcde;opacity:.55;border-radius:50%}.spw-page[aria-pressed=true] i{background:#fff;opacity:1}.spw-outlook{padding:4px 23px}.spw-day-row{display:grid;grid-template-columns:1.2fr .6fr .55fr 1fr;align-items:center;gap:7px;min-height:46px;border-bottom:1px solid var(--rule);font-size:15px}.spw-day-row:last-child{border:0}.spw-day-row svg{height:28px;width:28px;margin:auto}.spw-day-row span:nth-child(2){text-align:right;color:var(--soft)}.spw-day-row strong{text-align:right;font-variant-numeric:tabular-nums}.spw-sheet[hidden]{display:none!important}.spw-sheet{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:22px;background:#020c23b9}.spw-dialog{width:min(820px,100%);max-height:100%;overflow:auto;border-radius:25px;border:1px solid #cce2ff50;background:#0b254d;padding:23px;box-shadow:0 10px 55px #0005}.spw-dtop{display:flex;align-items:center;justify-content:space-between;gap:12px}.spw-dtop h2{font-size:25px}.spw-sheet .spw-hourly{padding:15px 0 3px;background:none}.spw-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px}.spw-nav button:disabled{opacity:.35;cursor:default}.spw-empty{display:block;padding:19px 0;color:var(--soft)}.spw-preview{font:15px Roboto,\"Segoe UI\",sans-serif}.spw-preview .spw-body{position:relative}\n@media (orientation:landscape) and (max-height:650px){.spw-preview .spw-top{height:53px}.spw-preview .spw-wrap{gap:5%;padding-top:10px}.spw-preview .spw-cards{gap:11px}.spw-preview .spw-hero{padding-top:14px}.spw-preview .spw-now{font-size:clamp(90px,10vw,132px)}}\n.spw-compact .spw-top{height:61px}.spw-compact .spw-wrap{padding-top:1px;gap:3.5%}.spw-compact .spw-cards{gap:11px}.spw-compact .spw-today{min-height:102px}\n@media(max-width:680px) and (orientation:portrait){.spw-preview{position:relative;min-height:100vh}.spw-preview .spw-back{background-size:auto 410px;background-position:60% 0;background-image:linear-gradient(0deg,#061f4b 0%,transparent 24%),linear-gradient(90deg,#07173444,transparent 90%),url(\"assets/illustrations/samsung-night.webp\")}.spw-preview .spw-top{height:48px;padding:0 7%;font-size:14px}.spw-preview .spw-top > div{gap:9px}.spw-preview .spw-top .searchbox{font-size:11px}.spw-preview .spw-top .spw-btn{padding:4px 9px;min-height:34px;font-size:12px}.spw-preview .spw-wrap{display:block;padding:0 12px 26px}.spw-preview .spw-hero{height:320px;padding:16px 20px 0}.spw-preview .spw-city{font-size:26px}.spw-preview .spw-now{font-size:80px;letter-spacing:-5px;margin:20px 0 10px}.spw-preview .spw-cond{font-size:24px}.spw-preview .spw-detail{margin-top:31px;font-size:16px}.spw-preview .spw-stamp{font-size:15px}.spw-preview .spw-cards{gap:11px}.spw-preview .spw-card{border-radius:25px}.spw-preview .spw-hourly{padding:13px 21px 9px}.spw-preview .spw-summary{font-size:15px;line-height:1.55;padding-bottom:13px}.spw-preview .spw-hour{font-size:12px}.spw-preview .spw-hour strong{font-size:18px}.spw-preview .spw-hour .spw-sunrise{font-size:12px}.spw-preview .spw-hour svg{width:26px;height:26px}.spw-preview .spw-rain{font-size:11px}.spw-preview .spw-chart{height:45px}.spw-preview .spw-link{font-size:13px}.spw-preview .spw-today{padding:13px 21px 7px}.spw-preview .spw-today-copy{font-size:15px}.spw-preview .spw-today-number{font-size:26px}.spw-preview .spw-kicker{font-size:13px}.spw-preview .spw-outlook{padding:4px 21px}.spw-preview .spw-sheet{position:fixed;z-index:10;padding:14px}}\n.spw-back{background-size:cover}\n@media(max-width:680px) and (orientation:portrait){.spw-preview .spw-back{background-color:#061f4b;background-size:100% 425px,100% 425px,auto 425px;background-position:center top,center top,70% top;background-image:linear-gradient(0deg,#061f4b 1%,transparent 25%),linear-gradient(90deg,#07173444,transparent 90%),url(\"assets/illustrations/samsung-night-portrait.webp\")}}\n");
   SP.registerScreen({
     id: "weather", name: "El tiempo", accent: "#f5c04a",
     endpoint: "weather", refreshMs: 5 * 60000,
-    render: elegantCurrent, update: currentUpdate
+    render: samsung.render, update: samsung.update
   });
   SP.registerScreen({id:"weatherforecast",name:"Pronóstico",accent:"#f5c04a",endpoint:"weather",refreshMs:300000,render:elegantForecast,update:forecastUpdate});
 })(window.SP = window.SP || {});

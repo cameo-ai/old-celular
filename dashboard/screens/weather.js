@@ -539,10 +539,12 @@ function samsungWeather(SP, CSS) {
     state.speed=typeof speed==="number"&&isFinite(speed)?Math.max(0,Math.min(65,speed)):0;
     state.sync();
   }
+  CSS += "\n/* Civil twilight: fade the scenery, not the text or the forecast cards. */\n.spw-twilight-night,.spw-overcast-night{display:none;pointer-events:none}\n.spw[data-twilight] .spw-twilight-night{\n  display:block;position:absolute;inset:0;opacity:var(--spw-night-mix,0);\n  background:linear-gradient(90deg,rgba(4,22,58,.13),rgba(4,22,58,.08) 47%,rgba(2,18,49,.44) 72%,rgba(2,18,49,.58)) center 52%/cover no-repeat,\n             linear-gradient(0deg,#061937 0%,transparent 32%) center 52%/cover no-repeat,\n             url(\"assets/illustrations/samsung-night.webp\") center 52%/cover no-repeat;\n}\n.spw[data-sky=overcast] .spw-overcast-night{\n  display:block;position:absolute;inset:0 0 27%;opacity:var(--spw-night-mix,0);\n  background:url(\"assets/illustrations/smartpanel-nubes-cubiertas.webp\") 50% bottom / 112% 100% no-repeat;\n  filter:brightness(.46) saturate(.81) url(#spw-covered-light) brightness(.82);\n}\n.spw[data-twilight] .spw-wind-grass{opacity:calc(1 - var(--spw-night-mix,0))}\n@media(prefers-reduced-motion:no-preference){\n  .spw[data-twilight] .spw-twilight-night,.spw[data-twilight] .spw-overcast-night,.spw[data-twilight] .spw-wind-grass{transition:opacity 15s linear}\n  .spw[data-sky=overcast] .spw-overcast-night{animation:spw-covered-sky 33s ease-in-out infinite alternate}\n}\n@media(max-width:680px) and (orientation:portrait){\n  .spw-preview[data-twilight] .spw-twilight-night{\n    background:#061f4b linear-gradient(0deg,#061f4b 1%,transparent 25%) center top/100% 425px no-repeat;\n    background-image:linear-gradient(0deg,#061f4b 1%,transparent 25%),linear-gradient(90deg,#07173444,transparent 90%),url(\"assets/illustrations/samsung-night-portrait.webp\");\n    background-size:100% 425px,100% 425px,auto 425px;background-position:center top,center top,70% top;\n    background-repeat:no-repeat;\n  }\n  .spw-preview[data-twilight][data-sky=overcast] .spw-overcast-night{inset:0 0 auto;height:425px}\n}\n";
+
   function render(){
     var heading="spw-title-"+(++id);
     window.setTimeout(function(){mountWeatherWalker(heading);},0);
-    return '<style>'+CSS+'</style><main class="spw" aria-label="Tiempo actual"><div class="spw-back" aria-hidden="true"><span class="spw-overcast-air"></span><span class="spw-wind-grass" data-grass-wind="off" aria-hidden="true"><span class="spw-grass-raster" style="filter:url(#'+heading+'-grass)"><span class="spw-grass-paint"></span></span></span><svg class="spw-grass-defs" aria-hidden="true" focusable="false" width="0" height="0"><defs><filter id="spw-dusk-cloud" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="table" tableValues=".14 .28 .51 .78 .97 1"/><feFuncG type="table" tableValues=".10 .19 .285 .48 .62 .86"/><feFuncB type="table" tableValues=".21 .35 .455 .69 .75 .88"/></feComponentTransfer></filter><filter id="spw-covered-light" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues=".18 .52 .78 .92 .975 1"/><feFuncG type="table" tableValues=".18 .52 .78 .92 .975 1"/><feFuncB type="table" tableValues=".18 .52 .78 .92 .975 1"/></feComponentTransfer></filter><filter id="'+heading+'-grass" x="-4%" y="0%" width="108%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".028 .073" numOctaves="2" seed="11" result="grassNoise"></feTurbulence><feOffset in="grassNoise" result="grassFlow"><animate attributeName="dx" values="0;9;18;8;0" keyTimes="0;.21;.52;.81;1" dur="7s" begin="indefinite" repeatCount="indefinite"></animate></feOffset><feColorMatrix in="grassFlow" type="matrix" values="1 0 0 0 0  0 0 0 0 .5  0 0 1 0 0  0 0 0 1 0" result="grassHorizontal"></feColorMatrix><feDisplacementMap in="SourceGraphic" in2="grassHorizontal" scale="0" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs></svg><span class="spw-still-shadow"></span><img class="spw-still-figure spw-mono spw-mono-fijo" src="assets/illustrations/smartpanel-horizonte-fijo.webp" alt="" decoding="async"></div><header class="spw-top"><div><time class="js-clock"></time><span class="js-pill searchbox" role="status"><span class="js-pill-text">Conectando…</span></span></div><button type="button" class="spw-btn js-open-settings">Ajustes</button></header>'+
+    return '<style>'+CSS+'</style><main class="spw" aria-label="Tiempo actual"><div class="spw-back" aria-hidden="true"><span class="spw-twilight-night"></span><span class="spw-overcast-air"></span><span class="spw-overcast-night"></span><span class="spw-wind-grass" data-grass-wind="off" aria-hidden="true"><span class="spw-grass-raster" style="filter:url(#'+heading+'-grass)"><span class="spw-grass-paint"></span></span></span><svg class="spw-grass-defs" aria-hidden="true" focusable="false" width="0" height="0"><defs><filter id="spw-dusk-cloud" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="table" tableValues=".14 .28 .51 .78 .97 1"/><feFuncG type="table" tableValues=".10 .19 .285 .48 .62 .86"/><feFuncB type="table" tableValues=".21 .35 .455 .69 .75 .88"/></feComponentTransfer></filter><filter id="spw-covered-light" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues=".18 .52 .78 .92 .975 1"/><feFuncG type="table" tableValues=".18 .52 .78 .92 .975 1"/><feFuncB type="table" tableValues=".18 .52 .78 .92 .975 1"/></feComponentTransfer></filter><filter id="'+heading+'-grass" x="-4%" y="0%" width="108%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".028 .073" numOctaves="2" seed="11" result="grassNoise"></feTurbulence><feOffset in="grassNoise" result="grassFlow"><animate attributeName="dx" values="0;9;18;8;0" keyTimes="0;.21;.52;.81;1" dur="7s" begin="indefinite" repeatCount="indefinite"></animate></feOffset><feColorMatrix in="grassFlow" type="matrix" values="1 0 0 0 0  0 0 0 0 .5  0 0 1 0 0  0 0 0 1 0" result="grassHorizontal"></feColorMatrix><feDisplacementMap in="SourceGraphic" in2="grassHorizontal" scale="0" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs></svg><span class="spw-still-shadow"></span><img class="spw-still-figure spw-mono spw-mono-fijo" src="assets/illustrations/smartpanel-horizonte-fijo.webp" alt="" decoding="async"></div><header class="spw-top"><div><time class="js-clock"></time><span class="js-pill searchbox" role="status"><span class="js-pill-text">Conectando…</span></span></div><button type="button" class="spw-btn js-open-settings">Ajustes</button></header>'+
       '<div class="spw-wrap"><section class="spw-hero" aria-labelledby="'+heading+'"><h1 class="spw-city" id="'+heading+'">Tiempo actual</h1><div class="spw-now">—</div><p class="spw-cond"></p><div class="spw-detail"></div><div class="spw-stamp"></div></section>'+
       '<div class="spw-cards"><section class="spw-card spw-hourly" aria-label="Pronóstico por hora"><p class="spw-summary">Esperando datos del tiempo…</p><div class="spw-hour-data"></div><button type="button" class="spw-link" data-w="forecast" disabled>Previsión de 48 horas <span aria-hidden="true">›</span></button></section>'+
       '<section class="spw-card spw-today" aria-label="Condiciones de hoy"><p class="spw-kicker"></p><div class="spw-today-line"><div class="spw-today-copy"></div><strong class="spw-today-number"></strong></div><div class="spw-pagination" aria-label="Datos de hoy">'+["Temperatura","Viento","Índice UV","Presión","Humedad","Visibilidad"].map(function(n,i){return '<button type="button" class="spw-page" data-w="metric" data-n="'+i+'" aria-label="'+n+'" aria-pressed="'+(i===0)+'"><i></i></button>';}).join("")+'</div></section>'+
@@ -602,13 +604,15 @@ function samsungWeather(SP, CSS) {
       try{
         var parts=new Intl.DateTimeFormat("en-GB",{
           timeZone:d.timezone,year:"numeric",month:"2-digit",day:"2-digit",
-          hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+          hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"
         }).formatToParts(now), fields={};
         parts.forEach(function(x){fields[x.type]=x.value;});
         localDate=fields.year+"-"+fields.month+"-"+fields.day;
         var list=[today].concat(d.daily||[]);
         for(var i=0;i<list.length;i++)if(list[i]&&list[i].date===localDate){
-          solarDay=list[i];t=solarMinutes(fields.hour+":"+fields.minute);break;
+          solarDay=list[i];t=solarMinutes(fields.hour+":"+fields.minute);
+          if(t!==null)t+=(+fields.second||0)/60;
+          break;
         }
       }catch(e){ /* Older WebViews may not support named-zone formatting. */ }
     }
@@ -620,11 +624,12 @@ function samsungWeather(SP, CSS) {
     }
     var rise=solarMinutes(solarDay.sunrise),set=solarMinutes(solarDay.sunset);
     if(t!==null&&rise!==null&&set!==null&&rise<set){
-      if(t>=rise-14&&t<rise+63)return "dawn";
-      if(t>=set-48&&t<set+14)return "dusk";
-      return t>=rise&&t<set?"day":"night";
+      if(t>=rise-14&&t<rise+63)return {phase:"dawn",mix:null};
+      // Approximate civil twilight around Santiago: 28 minutes after sunset.
+      if(t>=set-48&&t<set+28)return {phase:"dusk",mix:t<set?null:(t-set)/28};
+      return {phase:t>=rise&&t<set?"day":"night",mix:null};
     }
-    return day?"day":"night";
+    return {phase:day?"day":"night",mix:null};
   }
 
   function paintPanelLight(light){
@@ -662,7 +667,14 @@ function samsungWeather(SP, CSS) {
   }
 
   function paintScene(root,d){
-    var code=d.current.code, light=sceneLight(d,new Date());
+    var code=d.current.code, scene=sceneLight(d,new Date()), light=scene.phase;
+    if(scene.mix!==null){
+      root.style.setProperty("--spw-night-mix",scene.mix.toFixed(4));
+      root.setAttribute("data-twilight","");
+    }else if(root.hasAttribute("data-twilight")){
+      root.removeAttribute("data-twilight");
+      root.style.removeProperty("--spw-night-mix");
+    }
     var sky=code===0?"clear":code===45||code===48?"fog":code>=51?"rain":code===3?"overcast":"cloud";
     if(panelStage&&panelStage.contains(root))paintPanelLight(light);
     if(root.getAttribute("data-light")!==light)root.setAttribute("data-light",light);

@@ -6,6 +6,8 @@ consulta con `systemctl is-active`, que no requiere privilegios.
 from __future__ import annotations
 
 import platform
+import re
+import threading
 import shutil
 import socket
 import subprocess
@@ -14,23 +16,63 @@ from typing import Any
 
 import psutil
 
-_last_net: tuple[float, int, int] | None = None
+_last_net = None
+_net_lock = threading.Lock()
+_probe = {}
+_probe_at = 0.0
+_probe_running = False
 
+def _probe_internet():
+    global _probe, _probe_at, _probe_running
+    try:
+        r = subprocess.run(["ping", "-n", "-c", "3", "-W", "2", "1.1.1.1"], capture_output=True, text=True, timeout=9)
+        loss = re.search(r"([\d.]+)% packet loss", r.stdout)
+        avg = re.search(r"= [\d.]+/([\d.]+)/", r.stdout)
+        _probe = {"loss": float(loss.group(1)) if loss else None, "latency": float(avg.group(1)) if avg else None}
+    except (OSError, subprocess.SubprocessError):
+        _probe = {"loss": None, "latency": None}
+    finally:
+        _probe_at = time.monotonic()
+        _probe_running = False
 
-def _net_rate() -> dict[str, float | None]:
-    global _last_net
-    io = psutil.net_io_counters()
-    now = time.monotonic()
-    rate = {"rx_mbps": None, "tx_mbps": None}
-    if _last_net:
-        dt = now - _last_net[0]
-        if dt > 0:
-            rate["rx_mbps"] = round((io.bytes_recv - _last_net[1]) * 8 / dt / 1e6, 2)
-            rate["tx_mbps"] = round((io.bytes_sent - _last_net[2]) * 8 / dt / 1e6, 2)
-    _last_net = (now, io.bytes_recv, io.bytes_sent)
-    rate["rx_total_gb"] = round(io.bytes_recv / 1e9, 2)
-    rate["tx_total_gb"] = round(io.bytes_sent / 1e9, 2)
-    return rate
+def _net_rate():
+    global _last_net, _probe_running
+    with _net_lock:
+        now = time.monotonic()
+        counters = psutil.net_io_counters(pernic=True)
+        stats = psutil.net_if_stats()
+        addresses = psutil.net_if_addrs()
+        primary = None
+        try:
+            with open("/proc/net/route") as routes:
+                for line in routes:
+                    fields = line.split()
+                    if len(fields)>3 and fields[1]=="00000000" and int(fields[3],16)&1:
+                        primary=fields[0]
+                        break
+        except (OSError, ValueError):
+            pass
+        io = counters.get(primary)
+        rate = {"rx_mbps": None, "tx_mbps": None, "primary": primary, "interfaces": []}
+        if io:
+            if _last_net and _last_net[0]==primary:
+                dt=now-_last_net[1]
+                if dt>=1:
+                    rate["rx_mbps"]=round(max(0,io.bytes_recv-_last_net[2])*8/dt/1e6,3)
+                    rate["tx_mbps"]=round(max(0,io.bytes_sent-_last_net[3])*8/dt/1e6,3)
+                else:
+                    rate.update(_last_net[4])
+            if not _last_net or _last_net[0]!=primary or now-_last_net[1]>=1:
+                _last_net=(primary,now,io.bytes_recv,io.bytes_sent,{"rx_mbps":rate["rx_mbps"],"tx_mbps":rate["tx_mbps"]})
+            rate.update(rx_total_gb=round(io.bytes_recv/1e9,3),tx_total_gb=round(io.bytes_sent/1e9,3),speed=stats[primary].speed if primary in stats else None)
+        for name, st in stats.items():
+            if name=="lo" or name.startswith(("veth","br-")): continue
+            rate["interfaces"].append({"name":name,"up":st.isup,"ip":next((a.address for a in addresses.get(name,[]) if a.family==socket.AF_INET),None)})
+        if not _probe_running and (not _probe_at or now-_probe_at>=30):
+            _probe_running=True
+            threading.Thread(target=_probe_internet,daemon=True).start()
+        rate.update(_probe)
+        return rate
 
 
 def _temperatures() -> list[dict[str, Any]]:

@@ -90,7 +90,7 @@
 
     ui.set(el, ".js-misc",
       "<div>" + I.process + '<div><div class="k">Procesos</div><div class="v">' + d.processes + "</div></div></div>" +
-      "<div>" + I.memory + '<div><div class="k">Swap en uso</div><div class="v">' + ' + '<span style="color:' + (d.memory.swap_percent>=90?"#ef5350":d.memory.swap_percent>=70?"#e9b949":"#39b981") + '">' + ui.num(d.memory.swap_percent) + "%</span></div></div></div>" +
+      "<div>" + I.memory + '<div><div class="k">Swap en uso</div><div class="v">' + '<span style="color:' + (d.memory.swap_percent>=90?"#ef5350":d.memory.swap_percent>=70?"#e9b949":"#39b981") + '">' + ui.num(d.memory.swap_percent) + "%</span></div></div></div>" +
       "<div>" + I.server + '<div><div class="k">Sistema</div><div class="v" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px">' + ui.esc(d.os) + "</div></div></div>");
 
     ui.set(el, ".js-svc", svcs.length ?

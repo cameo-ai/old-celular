@@ -185,3 +185,12 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
   .spw-top .sp-top-controls{margin-left:0}
   .spw-top .sp-top-controls svg{display:none}
 }
+
+/* One continuous backdrop through the toolbar and the secondary screen. */
+#viewport.sp-shared-backdrop:not(.sp-blackout)::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:var(--sp-ambient,#07172f);filter:brightness(var(--sp-backdrop-brightness,1))}
+#viewport.sp-shared-backdrop #stage,
+#stage .screen:not(#screen-weather){background:transparent}
+#viewport>.sp-top-controls>button{
+  background:rgba(9,31,58,.24)!important;
+  border-color:rgba(227,242,255,.38)!important;
+}

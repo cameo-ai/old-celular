@@ -68,7 +68,9 @@
     var stage = document.getElementById("stage");
     var w = window.innerWidth, h = window.innerHeight;
     var insideWeather = current === "weather" && weatherHeader;
-    var host = insideWeather ? weatherHeader : document.getElementById("viewport");
+    var viewport = document.getElementById("viewport");
+    viewport.classList.toggle("sp-shared-backdrop", current !== null && !insideWeather);
+    var host = insideWeather ? weatherHeader : viewport;
     if (topControls.parentNode !== host) {
       if (insideWeather) host.insertBefore(topControls, weatherSettings);
       else host.appendChild(topControls);
@@ -704,7 +706,11 @@
     if (b !== lastBrightness) {
       lastBrightness = b;
       if (nat && nat.setBrightness) nat.setBrightness(b);
-      else document.getElementById("stage").style.filter = (b >= 0 && b < 100) ? "brightness(" + Math.max(0.25, b / 100 + 0.2) + ")" : "";
+      else {
+        var dim = b >= 0 && b < 100 ? Math.max(0.25, b / 100 + 0.2) : 1;
+        document.getElementById("stage").style.filter = dim < 1 ? "brightness(" + dim + ")" : "";
+        document.getElementById("viewport").style.setProperty("--sp-backdrop-brightness", dim);
+      }
     }
   }
   function wakeFromBlackout() {

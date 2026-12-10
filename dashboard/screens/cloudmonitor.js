@@ -27,8 +27,10 @@
   }
 
   function row(icon, title, sub, pct, right) {
-    return '<div class="row-card"><span class="ico">' + icon + '</span><div><div class="t1">' + title + '</div>' +
-      ui.bar(pct, ui.levelColor(pct)) + '<div class="t2">' + sub + '</div></div><div class="r">' + right + "</div></div>";
+    var critical=title==="Procesador"?95:90, warning=title==="Procesador"?85:80;
+    var color=pct>=critical?"#ef5350":pct>=warning?"#e9b949":"#39b981";
+    return '<div class="row-card" style="border-left:4px solid ' + color + '"><span class="ico">' + icon + '</span><div><div class="t1">' + title + '</div>' +
+      ui.bar(pct, color) + '<div class="t2">' + sub + '</div></div><div class="r">' + right + "</div></div>";
   }
 
   function group(name) {
@@ -88,7 +90,7 @@
 
     ui.set(el, ".js-misc",
       "<div>" + I.process + '<div><div class="k">Procesos</div><div class="v">' + d.processes + "</div></div></div>" +
-      "<div>" + I.memory + '<div><div class="k">Swap en uso</div><div class="v">' + ui.num(d.memory.swap_percent) + "%</div></div></div>" +
+      "<div>" + I.memory + '<div><div class="k">Swap en uso</div><div class="v">' + ' + '<span style="color:' + (d.memory.swap_percent>=90?"#ef5350":d.memory.swap_percent>=70?"#e9b949":"#39b981") + '">' + ui.num(d.memory.swap_percent) + "%</span></div></div></div>" +
       "<div>" + I.server + '<div><div class="k">Sistema</div><div class="v" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px">' + ui.esc(d.os) + "</div></div></div>");
 
     ui.set(el, ".js-svc", svcs.length ?
@@ -101,7 +103,7 @@
     ui.set(el, ".js-temps", temps.length ? temps.map(function (t) {
       var pct = Math.min(100, t.celsius / 90 * 100);
       return '<div class="temp-row"><span class="n">' + ui.esc(({soc_thermal:"SoC",bigcore0_thermal:"CPU Big 0",bigcore1_thermal:"CPU Big 1",littlecore_thermal:"CPU Little",center_thermal:"Centro",gpu_thermal:"GPU Mali",npu_thermal:"NPU",nvme:"NVMe"})[t.chip] || t.sensor) + '</span><span class="bar"><b style="width:' + pct.toFixed(0) + "%" +
-        (t.celsius >= 75 ? ";background:var(--red)" : t.celsius >= 60 ? ";background:var(--yellow)" : "") + '"></b></span><span class="v">' + ui.num(t.celsius, 1) + "°C</span></div>";
+        (t.celsius >= (t.chip==="nvme"?75:80) ? ";background:var(--red)" : t.celsius >= 65 ? ";background:var(--yellow)" : "") + '"></b></span><span class="v">' + ui.num(t.celsius, 1) + "°C</span></div>";
     }).join("") : '<p class="c-dim" style="margin-top:12px">Este equipo no expone sensores de temperatura.</p>');
   }
 

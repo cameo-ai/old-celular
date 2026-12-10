@@ -67,10 +67,14 @@
   function fit() {
     var stage = document.getElementById("stage");
     var w = window.innerWidth, h = window.innerHeight;
-    var k = Math.min(w / 1280, h / 720);
+    var inset = topControls.offsetHeight;
+    var k = Math.min(w / 1280, Math.max(1, h - inset) / 720);
     var logicalWidth = w / k;
     stage.style.width = logicalWidth + "px";
-    var ox = shift.x, oy = (h - 720 * k) / 2 + shift.y;
+    var free = Math.max(0, h - inset - 720 * k);
+    var offset = Math.max(0, Math.min(free, free / 2 + shift.y));
+    var ox = shift.x, oy = inset + offset;
+    topControls.style.top = offset.toFixed(1) + "px";
     var t = "translate(" + ox.toFixed(1) + "px," + oy.toFixed(1) + "px) scale(" + k.toFixed(5) + ")";
     stage.style.webkitTransform = t;
     stage.style.transform = t;
@@ -363,7 +367,7 @@
     // forzar reflow para que la transición se aplique
     void el.offsetWidth;
     el.className = "screen active";
-    placeWeatherControls(id);
+    closeControlPanels();
     restartCarousel();
   }
 
@@ -395,7 +399,8 @@
 
   function carouselPaused() {
     return document.hidden || settingsOpen() || oneOpen() || blackoutOn ||
-      (noticePanel && noticePanel.style.display !== "none");
+      (noticePanel && noticePanel.style.display !== "none") ||
+      (toolsPanel && toolsPanel.style.display !== "none");
   }
 
   function syncCarouselTimer() {
@@ -431,7 +436,7 @@
     if (window.MutationObserver) {
       var observer = new MutationObserver(syncCarouselTimer);
       [[document.getElementById("settings"), "class"], [oneBack, "hidden"],
-       [noticePanel, "style"], [document.getElementById("blackout"), "class"]].forEach(function (pair) {
+       [noticePanel, "style"], [toolsPanel, "style"], [document.getElementById("blackout"), "class"]].forEach(function (pair) {
         if (pair[0]) observer.observe(pair[0], {attributes:true, attributeFilter:[pair[1]]});
       });
     }
@@ -483,6 +488,7 @@
           return '<button type="button" class="one-menu-chip" data-one-screen="'+id+'" aria-current="'+(id===current)+'">'+(I[oneIcons[id]]||I.process)+'<span>'+ui.esc(byId[id].name)+(paused?'<small>Fuera del carrusel</small>':'')+'</span></button>';
         }).join("")+'</div></section>';
       }).join("");
+      closeControlPanels();
       el.hidden=false;bar.setAttribute("aria-expanded","true");
       (el.querySelector('[aria-current="true"]')||el.querySelector("[data-one-close]")).focus();
     }
@@ -510,7 +516,7 @@
   function bindGestures() {
     var vp = document.getElementById("viewport");
     var sx = 0, sy = 0, st = 0, longTimer = null, moved = false, editing = false;
-    function editable(t){return t && ( /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || t.isContentEditable );}
+    function editable(t){return t && ( /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || t.isContentEditable || topControls.contains(t) );}
     vp.addEventListener("touchstart", function (e) {
       editing = editable(e.target); if(editing){clearTimeout(longTimer);return;}
       var t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); moved = false;
@@ -548,9 +554,14 @@
 
   /* ---------- Panel de ajustes ---------- */
   function settingsOpen() { return document.getElementById("settings").className === "open"; }
-  function openSettings() { renderSettings(); document.getElementById("settings").className = "open"; }
+  function openSettings() {
+    closeControlPanels();
+    topControls.style.visibility = "hidden";
+    renderSettings(); document.getElementById("settings").className = "open";
+  }
   function closeSettings() {
     document.getElementById("settings").className = "";
+    topControls.style.visibility = "";
     saveSettings(); applyMode(); applySchedule();
   }
 
@@ -673,10 +684,9 @@
     var off = S.off.enabled && inRange(h, S.off.from, S.off.to) && Date.now() > wakeUntil;
     var night = S.night.enabled && inRange(h, S.night.from, S.night.to);
     blackoutOn = off;
-    if (noticeButton) noticeButton.style.display = off ? "none" : "";
-    if (oneLaunch) oneLaunch.style.display = off ? "none" : "";
+    document.getElementById("viewport").classList.toggle("sp-blackout", off);
     if (off && oneOpen()) oneClose(false);
-    if (off && noticePanel) noticePanel.style.display = "none";
+    if (off) closeControlPanels();
     document.getElementById("blackout").className = off ? "on" : "";
     var b = off ? 0 : (night ? S.night.brightness : -1); // -1 = brillo del sistema
     if (b !== lastBrightness) {
@@ -717,49 +727,31 @@
 
   /* ---------- Avisos ---------- */
   var notices = [];
-  var noticeButton = null, noticePanel = null, weatherControls = null;
+  var noticeButton = null, noticePanel = null;
+  var topControls = null, toolsButton = null, toolsPanel = null;
 
-  function installWeatherControls() {
-    var head = byId.weather && byId.weather.el.querySelector(".spw-top");
-    var settings = head && head.querySelector(".js-open-settings");
-    if (!settings) return;
-    weatherControls = document.createElement("div");
-    weatherControls.className = "spw-actions";
-    head.insertBefore(weatherControls, settings);
-    weatherControls.appendChild(settings);
-    head.parentNode.addEventListener("scroll", alignNoticePanel, { passive: true });
+  function installTopControls() {
+    topControls = document.createElement("nav");
+    topControls.className = "sp-top-controls";
+    topControls.setAttribute("aria-label", "Controles de SmartPanel");
+    [toolsButton, oneLaunch, noticeButton].forEach(function (button) {
+      topControls.appendChild(button);
+    });
+    document.getElementById("viewport").appendChild(topControls);
   }
 
-  function placeWeatherControls(id) {
-    if (!weatherControls) return;
-    var host = id === "weather" ? weatherControls : document.body;
-    if (oneLaunch.parentNode !== host) {
-      if (host === weatherControls) {
-        host.insertBefore(oneLaunch, host.firstChild);
-        host.insertBefore(noticeButton, host.lastChild);
-      } else {
-        host.appendChild(oneLaunch);
-        host.appendChild(noticeButton);
-      }
-    }
-    alignNoticePanel();
+  function closeControlPanels() {
+    if (noticePanel) noticePanel.style.display = "none";
+    if (toolsPanel) toolsPanel.style.display = "none";
   }
 
   function alignNoticePanel() {
     if (!noticePanel || noticePanel.style.display === "none") return;
-    var anchored = weatherControls && noticeButton.parentNode === weatherControls;
-    noticePanel.classList.toggle("one-float-weather", !!anchored);
-    if (anchored) {
-      var box = noticeButton.getBoundingClientRect();
-      var top = Math.max(8, box.bottom + 7);
-      noticePanel.style.top = top + "px";
-      noticePanel.style.right = Math.max(12, window.innerWidth - box.right) + "px";
-      noticePanel.style.maxHeight = Math.min(window.innerHeight * 0.75, window.innerHeight - top - 8) + "px";
-    } else {
-      noticePanel.style.top = "";
-      noticePanel.style.right = "12px";
-      noticePanel.style.maxHeight = "75vh";
-    }
+    var box = noticeButton.getBoundingClientRect();
+    var top = box.bottom + 7;
+    noticePanel.style.top = top + "px";
+    noticePanel.style.right = Math.max(8, window.innerWidth - box.right) + "px";
+    noticePanel.style.maxHeight = Math.min(window.innerHeight * 0.75, window.innerHeight - top - 8) + "px";
   }
   try { notices = JSON.parse(localStorage.getItem("sp.notices.v1") || "[]"); } catch(e) {}
   if (!Array.isArray(notices)) notices = [];
@@ -793,9 +785,9 @@
   function installNotices() {
     noticeButton = document.createElement("button");
     noticeButton.className = "one-puck";
-    noticeButton.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:1000;background:#20364c;color:white;border:1px solid #45627b;border-radius:12px;padding:8px 12px;";
+    noticeButton.type = "button";
     noticePanel = document.createElement("div");
-    noticePanel.className = "one-float";
+    noticePanel.className = "one-float sp-notice-float";
     noticePanel.style.cssText = "display:none;position:fixed;right:12px;bottom:54px;width:360px;max-width:90vw;max-height:75vh;overflow:auto;z-index:1001;background:#15263a;color:white;border:1px solid #45627b;border-radius:16px;padding:16px;box-sizing:border-box;";
     noticePanel.innerHTML = '<h2 style="margin:0 0 12px">Notificaciones</h2><div class="notice-list"></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button data-n="read">Marcar leídas</button><button data-n="clear">Borrar historial</button><button data-n="close">Cerrar</button></div>';
     noticePanel.onclick = function(e) {
@@ -805,6 +797,7 @@
       if (action === "close") noticePanel.style.display="none";
     };
     noticeButton.onclick = function() {
+      toolsPanel.style.display = "none";
       noticePanel.style.display = noticePanel.style.display === "none" ? "block" : "none";
       if (noticePanel.style.display === "block") {
         alignNoticePanel();
@@ -1040,10 +1033,17 @@
     var nara=node("div","",panel);node("h3","Nara",nara);node("p","Acceso a la interfaz de Nara en la red local.",nara);var nu=input("url","URL de Nara",nara);nu.value=data.nara||"";
     button("Guardar dirección",function(){if(validUrl(nu.value)){data.nara=nu.value;save();}},nara);
     button("Abrir Nara",function(){if(validUrl(data.nara||""))window.open(data.nara,"_blank");},nara);
-    var launch=button("Herramientas",function(){panel.style.display=panel.style.display==="none"?"block":"none";render();},document.body);
-    launch.className="one-puck"; panel.className="one-float";
-    launch.style.cssText+=";position:fixed;bottom:12px;left:12px;z-index:1000";
-    setInterval(function(){launch.style.display=blackoutOn?"none":"";if(blackoutOn)panel.style.display="none";tickTools();},1000);
+    toolsPanel = panel;
+    toolsButton = button("Herramientas",function(){
+      noticePanel.style.display = "none";
+      panel.style.display = panel.style.display === "none" ? "block" : "none";
+      render();
+    },document.body);
+    toolsButton.className="one-puck";
+    toolsButton.type="button";
+    toolsButton.removeAttribute("style");
+    panel.className="one-float";
+    setInterval(tickTools,1000);
   }
 
   /* ---------- Arranque ---------- */
@@ -1077,7 +1077,7 @@
     installNotices();
     installTools();
     installOneMenu();
-    installWeatherControls();
+    installTopControls();
     watchCarouselPauses();
     window.addEventListener("resize", fit);
     fit();

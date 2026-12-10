@@ -34,6 +34,7 @@
         for (var k in saved) if (saved.hasOwnProperty(k)) s[k] = saved[k];
       }
     } catch (e) { /* ajustes corruptos: valores por defecto */ }
+    if (!s.monitorQuiet) s.monitorQuiet = {enabled:true,from:22,to:10};
     if (typeof s.enabled.cloudservices === "undefined") s.enabled.cloudservices = !!s.enabled.cloudmonitor;
     if (typeof s.enabled.weatherforecast === "undefined") s.enabled.weatherforecast = !!s.enabled.weather;
     if(typeof s.enabled.clocktools === 'undefined') s.enabled.clocktools=true;
@@ -199,6 +200,33 @@
     });
   }
 
+  var monitorStates = {}, monitorLast = 0, monitorBusy = false;
+  function monitorCheck(res) {
+    var now=Date.now(), d=res && !res.offline && !res.stale && res.data, items=[];
+    function add(id,label,v,w,c,unit){if(typeof v==="number" && isFinite(v)) items.push({id:id,label:label,value:v+unit,level:v>=c?2:v>=w?1:0});}
+    if(d){
+      add("cpu","CPU",d.cpu.percent,85,95,"%"); add("ram","RAM",d.memory.percent,80,90,"%"); add("swap","SWAP",d.memory.swap_percent,70,90,"%");
+      (d.disks||[]).filter(function(x){return x.mount==="/";}).forEach(function(x){add("disk","NVMe",x.percent,80,90,"%");});
+      (d.temperatures||[]).forEach(function(t){add("temp:"+t.chip+":"+t.sensor,t.sensor,t.celsius,65,t.chip==="nvme"?75:80," °C");});
+      (d.services||[]).forEach(function(t){items.push({id:"svc:"+t.name,label:t.name,value:t.state,level:t.state==="failed"||t.state==="inactive"?2:0});});
+    }
+    items.push({id:"connection",label:"Conexión Orange Pi",value:d?"Disponible":"Sin conexión",level:d?0:2});
+    var audible=false;
+    items.forEach(function(a){
+      var st=monitorStates[a.id]||(monitorStates[a.id]={level:0,pending:0,since:now});
+      if(st.pending!==a.level){st.pending=a.level;st.since=now;}
+      if(st.level===a.level || (a.level && now-st.since<30000)) return;
+      st.level=a.level;
+      recordNotice("monitor:"+a.id+":"+a.level,a.label+": "+a.value+(a.level===2?" · Crítico":a.level===1?" · Advertencia":" · Normalizado"),"monitor");
+      if(a.level===2) audible=true;
+    });
+    if(audible && !(S.monitorQuiet.enabled && inRange(new Date().getHours(),S.monitorQuiet.from,S.monitorQuiet.to))) alarmSound();
+  }
+  function monitorPoll(){
+    if(monitorBusy || Date.now()-monitorLast<5000)return;
+    monitorBusy=true;monitorLast=Date.now();
+    SP.api.get("system").then(function(res){monitorBusy=false;monitorCheck(res);},function(){monitorBusy=false;monitorCheck(null);});
+  }
   function fetchScreen(def, force) {
     if (!def.endpoint) { if (def.update) def.update(def.el, null); return; }
     var now = Date.now();
@@ -383,6 +411,7 @@
           '<a class="chk' + (S.off.enabled ? " on" : "") + '" data-flag="off.enabled"><i></i>Pantalla en negro en este horario (toca para despertar)</a>' +
           stepper("off.from", "Desde las", 0, 23, ":00") + stepper("off.to", "Hasta las", 0, 23, ":00") + "</div>" +
         '<div class="set-block"><a class="chk' + (S.pixelShift ? " on" : "") + '" data-flag="pixelShift"><i></i>Protección contra imágenes estáticas (desplazamiento de píxeles)</a></div>' +
+        '<div class="set-block"><div class="lbl">Silencio de monitorización</div><a class="chk' + (S.monitorQuiet.enabled ? " on" : "") + '" data-flag="monitorQuiet.enabled"><i></i>Silenciar alertas del servidor</a>' + stepper("monitorQuiet.from","Desde",0,23,":00") + stepper("monitorQuiet.to","Hasta",0,23,":00") + '</div>' +
         '<div class="set-block"><div class="lbl">Sonidos y alarmas</div>' + soundSettings() + '</div>' +
         '<div class="hint">' + (nat ? "App Android conectada · " + ui.esc(nat.getServerUrl ? nat.getServerUrl() : "") + (nat.openSetup ? ' · <a data-native-setup="1" style="color:var(--cyan)">Cambiar servidor / código</a>' : "") : "Modo navegador: el brillo se simula atenuando la imagen.") + "</div>" +
       "</div></div></div>";
@@ -644,6 +673,7 @@
 
   /* ---------- Arranque ---------- */
   function tick() {
+    monitorPoll();
     if (byId.weather && current !== "weather") {
       fetchScreen(byId.weather, false);
     }

@@ -358,64 +358,96 @@ function samsungWeather(SP, CSS) {
   function mountWeatherWalker(heading){
     var title=document.getElementById(heading),root=title&&title.closest(".spw");
     var screen=root&&root.closest(".screen"),back=root&&root.querySelector(".spw-back");
-    if(!screen||!back||!window.MutationObserver||!window.matchMedia||!window.fetch||!window.URL||!URL.createObjectURL)return;
-    var reduced=window.matchMedia("(prefers-reduced-motion: reduce)"),active=false,serial=0,body=null,pending=null,img=null,url=null,end=null;
-    function still(){
+    var parked=back&&back.querySelector(".spw-mono-fijo");
+    if(!screen||!parked||!window.MutationObserver||!window.matchMedia)return;
+    var reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+    var cast=[
+      {id:"azul",src:"assets/illustrations/smartpanel-horizonte-regreso.webp",pose:"assets/illustrations/smartpanel-horizonte-fijo.webp"},
+      {id:"tablet",src:"assets/illustrations/smartpanel-tablet-regreso.webp",pose:"assets/illustrations/smartpanel-tablet-fijo.webp"}
+    ];
+    var active=false,selected=null,img=null,url=null,end=null,serial=0,bodies={},pending={};
+
+    function stopMotion(){
       serial++;clearTimeout(end);
       back.removeAttribute("data-horizon-playing");
       if(img){img.onload=img.onerror=null;img.remove();img=null;}
       if(url){URL.revokeObjectURL(url);url=null;}
     }
-    function clip(){
-      if(body)return Promise.resolve(body);
-      if(!pending)pending=fetch("assets/illustrations/smartpanel-horizonte-regreso.webp").then(function(r){
+    function selectCharacter(){
+      var choices=cast.filter(function(c){return !selected||c!==selected;});
+      return choices[Math.floor(Math.random()*choices.length)];
+    }
+    function showPose(entry,ticket){
+      if(parked.getAttribute("src")===entry.pose&&parked.complete&&parked.naturalWidth){
+        root.setAttribute("data-personaje",entry.id);return Promise.resolve(true);
+      }
+      return new Promise(function(resolve){
+        var next=new Image();
+        next.onload=function(){
+          if(ticket!==serial||!active){resolve(false);return;}
+          // Replace only after the next still is decoded. If it fails, the
+          // previous character remains visible instead of leaving an empty scene.
+          next.className=parked.className;next.alt="";
+          parked.parentNode.replaceChild(next,parked);parked=next;
+          root.setAttribute("data-personaje",entry.id);resolve(true);
+        };
+        next.onerror=function(){resolve(false);};
+        next.src=entry.pose;
+      });
+    }
+    function clip(entry){
+      if(bodies[entry.id])return Promise.resolve(bodies[entry.id]);
+      if(!pending[entry.id])pending[entry.id]=fetch(entry.src).then(function(r){
         if(!r.ok)throw new Error("Sin animación");
         return r.blob();
       }).then(function(blob){
         if(!blob.size)throw new Error("Animación vacía");
-        pending=null;body=blob;return blob;
-      }).catch(function(err){pending=null;throw err;});
-      return pending;
+        delete pending[entry.id];bodies[entry.id]=blob;return blob;
+      }).catch(function(err){delete pending[entry.id];throw err;});
+      return pending[entry.id];
     }
     function start(){
-      still();
-      var ticket=serial;
-      clip().then(function(blob){
-        if(ticket!==serial||!active)return;
+      stopMotion();
+      var entry=selected,ticket=serial;
+      showPose(entry,ticket).then(function(visible){
+        if(!visible||ticket!==serial||!active||reduced.matches||!window.fetch||!window.URL||!URL.createObjectURL)return null;
+        return clip(entry);
+      }).then(function(blob){
+        if(!blob||ticket!==serial||!active||reduced.matches)return;
         var actor=new Image();img=actor;
         actor.className="spw-still-figure spw-horizon-motion";
         actor.alt="";actor.setAttribute("aria-hidden","true");
         actor.onload=function(){
           if(ticket!==serial||!active)return;
-          if(actor.naturalWidth!==320||actor.naturalHeight!==320){still();return;}
-          back.appendChild(actor);
-          back.setAttribute("data-horizon-playing","");
-          end=setTimeout(still,4200);
+          if(actor.naturalWidth!==320||actor.naturalHeight!==320){stopMotion();return;}
+          back.appendChild(actor);back.setAttribute("data-horizon-playing","");
+          end=setTimeout(stopMotion,4200);
         };
-        actor.onerror=function(){if(ticket===serial)still();};
-        url=URL.createObjectURL(blob);
-        actor.src=url;
-      }).catch(function(){if(ticket===serial)still();});
+        actor.onerror=function(){if(ticket===serial)stopMotion();};
+        url=URL.createObjectURL(blob);actor.src=url;
+      }).catch(function(){if(ticket===serial)stopMotion();});
     }
     function sync(){
-      var next=screen.classList.contains("active")&&!document.hidden&&!reduced.matches;
+      var next=screen.classList.contains("active")&&!document.hidden;
       if(next===active)return;
       active=next;
-      if(active)start();
-      else still();
+      if(active){selected=selectCharacter();start();}
+      else stopMotion();
     }
-    if(reduced.addEventListener)reduced.addEventListener("change",sync);
-    else if(reduced.addListener)reduced.addListener(sync);
+    function motionChanged(){if(active)start();}
+    if(reduced.addEventListener)reduced.addEventListener("change",motionChanged);
+    else if(reduced.addListener)reduced.addListener(motionChanged);
     var observer=new MutationObserver(sync);
     observer.observe(screen,{attributes:true,attributeFilter:["class"]});
     document.addEventListener("visibilitychange",sync);
     sync();
   }
   CSS += "\n/* A fresh native image per entry, with the final pose always available as a fallback. */\n.spw-back .spw-still-figure.spw-mono-fijo{transform:translate(-50%,-100%)}\n.spw-back .spw-still-figure.spw-horizon-motion{max-width:none;transform:translate(-30%,-100%)}\n.spw[data-light=night] .spw-horizon-motion{filter:brightness(.83) saturate(.87)}\n.spw[data-light=dusk] .spw-horizon-motion{filter:brightness(.92) saturate(.90)}\n.spw-back[data-horizon-playing] .spw-mono-fijo,.spw-back[data-horizon-playing] .spw-still-shadow{visibility:hidden}\n";
+  CSS += "\n.spw-overcast-air{display:none}\n.spw[data-sky=overcast] .spw-overcast-air{display:block;position:absolute;inset:0;pointer-events:none;--cloud-dark:rgba(28,35,45,.78);--cloud-mid:rgba(63,72,82,.76);background:radial-gradient(110% 44% at 9% 3%,rgba(10,16,25,.36),transparent 75%),radial-gradient(110% 45% at 96% 16%,rgba(19,26,36,.35),transparent 75%),linear-gradient(180deg,var(--cloud-dark) 0%,var(--cloud-mid) 40%,rgba(91,103,113,.45) 54%,transparent 69%)}\n.spw[data-sky=overcast][data-light=dawn] .spw-overcast-air{--cloud-dark:rgba(43,42,52,.77);--cloud-mid:rgba(73,65,72,.67)}\n.spw[data-sky=overcast][data-light=dusk] .spw-overcast-air{--cloud-dark:rgba(34,33,47,.78);--cloud-mid:rgba(66,61,77,.69)}\n.spw[data-sky=overcast][data-light=night] .spw-overcast-air{--cloud-dark:rgba(13,21,32,.93);--cloud-mid:rgba(24,34,51,.84)}\n@media(max-width:680px) and (orientation:portrait){.spw-preview[data-sky=overcast] .spw-overcast-air{inset:0 0 auto;height:425px}}\n";
   function render(){
     var heading="spw-title-"+(++id);
     window.setTimeout(function(){mountWeatherWalker(heading);},0);
-    return '<style>'+CSS+'</style><main class="spw" aria-label="Tiempo actual"><div class="spw-back" aria-hidden="true"><span class="spw-still-shadow"></span><img class="spw-still-figure spw-mono spw-mono-fijo" src="assets/illustrations/smartpanel-horizonte-fijo.webp" alt="" decoding="async"></div><header class="spw-top"><div><time class="js-clock"></time><span class="js-pill searchbox" role="status"><span class="js-pill-text">Conectando…</span></span></div><button type="button" class="spw-btn js-open-settings">Ajustes</button></header>'+
+    return '<style>'+CSS+'</style><main class="spw" aria-label="Tiempo actual"><div class="spw-back" aria-hidden="true"><span class="spw-overcast-air"></span><span class="spw-still-shadow"></span><img class="spw-still-figure spw-mono spw-mono-fijo" src="assets/illustrations/smartpanel-horizonte-fijo.webp" alt="" decoding="async"></div><header class="spw-top"><div><time class="js-clock"></time><span class="js-pill searchbox" role="status"><span class="js-pill-text">Conectando…</span></span></div><button type="button" class="spw-btn js-open-settings">Ajustes</button></header>'+
       '<div class="spw-wrap"><section class="spw-hero" aria-labelledby="'+heading+'"><h1 class="spw-city" id="'+heading+'">Tiempo actual</h1><div class="spw-now">—</div><p class="spw-cond"></p><div class="spw-detail"></div><div class="spw-stamp"></div></section>'+
       '<div class="spw-cards"><section class="spw-card spw-hourly" aria-label="Pronóstico por hora"><p class="spw-summary">Esperando datos del tiempo…</p><div class="spw-hour-data"></div><button type="button" class="spw-link" data-w="forecast" disabled>Previsión de 48 horas <span aria-hidden="true">›</span></button></section>'+
       '<section class="spw-card spw-today" aria-label="Condiciones de hoy"><p class="spw-kicker"></p><div class="spw-today-line"><div class="spw-today-copy"></div><strong class="spw-today-number"></strong></div><div class="spw-pagination" aria-label="Datos de hoy">'+["Temperatura","Viento","Índice UV","Presión","Humedad","Visibilidad"].map(function(n,i){return '<button type="button" class="spw-page" data-w="metric" data-n="'+i+'" aria-label="'+n+'" aria-pressed="'+(i===0)+'"><i></i></button>';}).join("")+'</div></section>'+

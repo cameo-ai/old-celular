@@ -10,6 +10,7 @@
   var current = null;        // id de la pantalla visible
   var lastFetch = {};        // id -> timestamp ms del último intento
   var carouselTimer = null;
+  var carouselAnchor = null;  // última pantalla activa distinta de El Tiempo
   var shift = { x: 0, y: 0 };
 
   /* ---------- Ajustes persistentes ---------- */
@@ -349,6 +350,7 @@
     if (!def || id === current) return;
     var prev = current ? byId[current] : null;
     current = id;
+    if (id !== "weather" && S.enabled[id]) carouselAnchor = id;
     if (prev) {
       prev.el.className = "screen";
     }
@@ -369,12 +371,28 @@
     show(next.id, delta);
   }
 
+  function carouselUsesWeather(list) {
+    return list.length > 1 && !!byId.weather && !!S.enabled.weather;
+  }
+
+  function stepCarousel() {
+    var list = activeList();
+    if (!carouselUsesWeather(list)) { step(1); return; }
+    if (current !== "weather") { show("weather", 1); return; }
+    var others = list.filter(function (s) { return s.id !== "weather"; });
+    var index = -1;
+    for (var i = 0; i < others.length; i++) {
+      if (others[i].id === carouselAnchor) { index = i; break; }
+    }
+    show(others[(index + 1) % others.length].id, 1);
+  }
+
   function restartCarousel() {
     if (carouselTimer) clearInterval(carouselTimer);
     carouselTimer = null;
     if (S.mode === "carousel" && activeList().length > 1) {
       carouselTimer = setInterval(function () {
-        if (!settingsOpen() && !oneOpen() && !blackoutOn && (!noticePanel || noticePanel.style.display === "none")) step(1);
+        if (!settingsOpen() && !oneOpen() && !blackoutOn && (!noticePanel || noticePanel.style.display === "none")) stepCarousel();
       }, S.interval * 1000);
     }
   }
@@ -526,7 +544,8 @@
   function renderSettings() {
     var root = document.getElementById("settings");
     var list = activeList();
-    var cycle = list.length * S.interval;
+    var interleave = S.mode === "carousel" && carouselUsesWeather(list);
+    var cycle = (interleave ? (list.length - 1) * 2 : list.length) * S.interval;
     var seg = function (key, opts) {
       return '<div class="seg">' + opts.map(function (o) {
         return '<a data-set="' + key + '" data-val="' + o[0] + '"' + (String(S[key]) === String(o[0]) ? ' class="on"' : "") + ">" + o[1] + "</a>";
@@ -545,7 +564,7 @@
     root.innerHTML = '<div class="sheet"><h2>Ajustes de SmartPanel</h2><a class="close" data-close="1">Guardar y cerrar</a>' +
       '<div class="set-cols"><div class="set-col a">' +
         '<div class="set-block"><div class="lbl">Modo de visualización</div>' + seg("mode", [["manual", "Manual"], ["carousel", "Carrusel"], ["fixed", "Fijo"]]) +
-          '<div class="hint">' + (S.mode === "fixed" ? "Pulsa una pantalla de la lista para fijarla (borde amarillo)." : S.mode === "manual" ? "Desliza a izquierda o derecha para cambiar de pantalla." : "Rotación automática entre las pantallas activas.") + "</div></div>" +
+          '<div class="hint">' + (S.mode === "fixed" ? "Pulsa una pantalla de la lista para fijarla (borde amarillo)." : S.mode === "manual" ? "Desliza a izquierda o derecha para cambiar de pantalla." : interleave ? "El Tiempo se intercala entre las pantallas activas." : "Rotación automática entre las pantallas activas.") + "</div></div>" +
         '<div class="set-block"><div class="lbl">Tiempo de permanencia por pantalla</div>' + seg("interval", [[15, "15 s"], [30, "30 s"], [60, "1 min"], [300, "5 min"]]) + "</div>" +
         '<div class="set-block"><div class="lbl">Resumen</div><div class="set-summary">Pantallas seleccionadas: <b>' + list.length + " de " + screens.length +
           "</b><br>Duración del ciclo completo: <b>" + fmtCycle(cycle) + "</b></div></div>" +

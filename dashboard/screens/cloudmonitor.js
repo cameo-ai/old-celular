@@ -3,17 +3,36 @@
   "use strict";
   var ui = SP.ui, I = SP.icons;
 
+  var splitStyle = "#stage #screen-cloudmonitor .grid{bottom:102px}\n#stage #screen-cloudmonitor .sidebar .illustration{height:140px}\n#stage #screen-cloudmonitor .sidebar .illus-badge{top:70%;height:29%}\n#stage #screen-cloudmonitor .sidebar .side-foot{bottom:90px}\n#stage #screen-cloudmonitor .cm-view[hidden]{display:none!important}\n#stage #screen-cloudmonitor .cm-view{height:100%;min-height:0}\n#stage #screen-cloudmonitor .cm-switch{gap:4px}\n#stage #screen-cloudmonitor .cm-switch button{border:0;font:inherit;font-size:15px;cursor:pointer}\n#stage #screen-cloudmonitor .cm-switch .tab{padding:8px 15px}\n#stage #screen-cloudmonitor .cm-switch .tab[aria-pressed=true]{background:var(--sp-accent,#b5d4ff);color:var(--sp-ink,#0b2a50);font-weight:700}\n#stage #screen-cloudmonitor .cm-summary{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:minmax(0,1.3fr) minmax(0,1fr);gap:16px}\n#stage #screen-cloudmonitor .cm-view .panel{position:relative;inset:auto;width:auto;height:auto;min-width:0;min-height:0;padding:22px 25px;overflow:auto}\n#stage #screen-cloudmonitor .cm-view h2{font-size:26px;line-height:1.12;margin:0 0 12px}\n#stage #screen-cloudmonitor .cm-res .row-card{height:55px;margin-top:9px}\n#stage #screen-cloudmonitor .cm-res .row-card .ico,#stage #screen-cloudmonitor .cm-res .row-card .ico svg{width:33px;height:33px}\n#stage #screen-cloudmonitor .cm-res .row-card .t1,#stage #screen-cloudmonitor .cm-res .row-card .r .ok{font-size:17px}\n#stage #screen-cloudmonitor .cm-res .row-card .t2{font-size:14px}\n#stage #screen-cloudmonitor .cm-cpu .js-cpu{display:flex;align-items:center;gap:22px;margin:0;min-height:148px}\n#stage #screen-cloudmonitor .cm-cpu .donut-wrap{margin:0;width:146px;height:146px;flex:none}\n#stage #screen-cloudmonitor .cm-cpu .donut-wrap svg,#stage #screen-cloudmonitor .cm-cpu .donut-wrap .center{width:146px;height:146px}\n#stage #screen-cloudmonitor .cm-cpu .donut-wrap .center b{font-size:32px}\n#stage #screen-cloudmonitor .cm-cpu .legend{flex:1;min-width:0}\n#stage #screen-cloudmonitor .cm-net .st{padding:2px 0;margin-top:5px}\n#stage #screen-cloudmonitor .cm-net .st .v{font-size:17px}\n#stage #screen-cloudmonitor .cm-metrics .wide-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding-top:4px}\n#stage #screen-cloudmonitor .cm-metrics .wide-cols>div{margin:0;padding:0;border:0}\n#stage #screen-cloudmonitor .cm-metrics .wide-cols>div:last-child{grid-column:1 / -1}\n#stage #screen-cloudmonitor .cm-metrics .wide-cols .v{font-size:18px}\n#stage #screen-cloudmonitor .cm-metrics .wide-cols .cm-os{max-width:none;white-space:normal;overflow-wrap:anywhere;font-size:16px}\n#stage #screen-cloudmonitor .cm-thermal>.panel{height:100%}\n#stage #screen-cloudmonitor .cm-thermal .cm-caption{color:var(--text-2);font-size:15px;margin:0 0 20px}\n#stage #screen-cloudmonitor .cm-thermal .js-temps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}\n#stage #screen-cloudmonitor .cm-thermal .temp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 14px;margin:0;padding:12px 16px;background:var(--sp-chip,#8db5f21a);border-radius:15px}\n#stage #screen-cloudmonitor .cm-thermal .temp-row .n{width:auto;white-space:normal;font-size:17px}\n#stage #screen-cloudmonitor .cm-thermal .temp-row .v{width:auto;grid-column:2;grid-row:1;font-size:21px}\n#stage #screen-cloudmonitor .cm-thermal .temp-row .bar{grid-column:1 / -1;height:7px;margin:0}\n#stage #screen-cloudmonitor .cm-thermal .js-temps>p{grid-column:1 / -1}\n";
+
+  function bindViews(el) {
+    if (!el || el._cmViewsBound) return;
+    el._cmViewsBound = true;
+    el.addEventListener("click", function (e) {
+      var button = e.target.closest("[data-cm-view]");
+      if (!button || !el.contains(button)) return;
+      var key = button.getAttribute("data-cm-view");
+      Array.prototype.forEach.call(el.querySelectorAll("[data-cm-view]"), function (item) {
+        item.setAttribute("aria-pressed", String(item === button));
+      });
+      Array.prototype.forEach.call(el.querySelectorAll("[data-cm-panel]"), function (item) {
+        item.hidden = item.getAttribute("data-cm-panel") !== key;
+      });
+    });
+  }
+
   function render() {
-    var grid = '<style>#screen-cloudmonitor .row-card .ico,#screen-cloudmonitor .row-card .ico svg{width:40px;height:40px}#screen-cloudmonitor .row-card .t1{font-size:18px}#screen-cloudmonitor .row-card .t2{font-size:14px}#screen-cloudmonitor .temp-row{font-size:19px;margin-top:24px}#screen-cloudmonitor .temp-row .n{width:170px}#screen-cloudmonitor .temp-row .bar{height:12px}#screen-cloudmonitor .temp-row .v{width:85px}#screen-cloudmonitor .p-diag h2{font-size:25px}#screen-cloudmonitor .p-diag{padding:24px}</style>' +
-      '<div class="col-l">' +
-        '<div class="panel p-list"><h2>Recursos del servidor</h2><div class="js-res"></div></div>' +
-        '<div class="panel p-a"><h2>Uso de CPU</h2><div class="js-cpu"></div></div>' +
-        '<div class="panel p-b"><h2>Tráfico de Red</h2><div class="stat-list js-net"></div></div>' +
-        '<div class="panel p-wide"><h2>Métricas del sistema</h2><div class="wide-cols js-misc"></div></div>' +
-      "</div>" +
-      '<div class="col-r">' +
-        '<div class="panel p-diag glow" style="top:0;bottom:70px;height:auto"><h2>Temperaturas</h2><div class="js-temps"></div></div>' +
-      "</div>";
+    setTimeout(function () { bindViews(document.getElementById("screen-cloudmonitor")); }, 0);
+    var grid = '<style>' + splitStyle + '</style>' +
+      '<section class="cm-view cm-summary" id="cm-summary" data-cm-panel="summary" aria-labelledby="cm-nav-summary">' +
+        '<section class="panel cm-res"><h2>Recursos del servidor</h2><div class="js-res"></div></section>' +
+        '<section class="panel cm-cpu"><h2>Uso de CPU</h2><div class="js-cpu"></div></section>' +
+        '<section class="panel cm-net"><h2>Tráfico de red</h2><div class="stat-list js-net"></div></section>' +
+        '<section class="panel cm-metrics"><h2>Métricas del sistema</h2><div class="wide-cols js-misc"></div></section>' +
+      '</section>' +
+      '<section class="cm-view cm-thermal" id="cm-thermal" data-cm-panel="thermal" aria-labelledby="cm-nav-thermal" hidden>' +
+        '<section class="panel"><h2>Temperaturas</h2><p class="cm-caption">Sensores de la Orange Pi · ordenados de mayor a menor</p><div class="js-temps"></div></section>' +
+      '</section>';
     return ui.shell({
       title: "CloudMonitor Pro",
       logo: I.cloud,
@@ -21,9 +40,13 @@
       selector: "Orange Pi",
       illustration: ui.illus("cloudmonitor"),
       badge: true,
-      tabs: ["Servidores", "Instancias", "Red y Tráfico", "Almacenamiento", "Métricas", "Ajustes"],
       grid: grid
-    });
+    }).replace('<div class="tabs"></div>',
+      '<div class="tabs cm-switch" role="group" aria-label="Vistas de CloudMonitor">' +
+        '<button type="button" class="tab" id="cm-nav-summary" data-cm-view="summary" aria-controls="cm-summary" aria-pressed="true">Resumen</button>' +
+        '<button type="button" class="tab" id="cm-nav-thermal" data-cm-view="thermal" aria-controls="cm-thermal" aria-pressed="false">Temperaturas</button>' +
+        '<button class="tab js-open-settings" type="button">Ajustes</button>' +
+      '</div>');
   }
 
   function row(icon, title, sub, pct, right) {
@@ -52,6 +75,7 @@
   }
 
   function update(el, d) {
+    bindViews(el);
     var svcs = d.services || [];
     var up = svcs.filter(function (s) { return s.state === "active"; }).length;
     var down = svcs.filter(function (s) { return s.state === "inactive" || s.state === "failed"; }).length;
@@ -91,7 +115,7 @@
     ui.set(el, ".js-misc",
       "<div>" + I.process + '<div><div class="k">Procesos</div><div class="v">' + d.processes + "</div></div></div>" +
       "<div>" + I.memory + '<div><div class="k">Swap en uso</div><div class="v">' + '<span style="color:' + (d.memory.swap_percent>=90?"#ef5350":d.memory.swap_percent>=70?"#e9b949":"#39b981") + '">' + ui.num(d.memory.swap_percent) + "%</span></div></div></div>" +
-      "<div>" + I.server + '<div><div class="k">Sistema</div><div class="v" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px">' + ui.esc(d.os) + "</div></div></div>");
+      "<div>" + I.server + '<div><div class="k">Sistema</div><div class="v cm-os">' + ui.esc(d.os) + "</div></div></div>");
 
     ui.set(el, ".js-svc", svcs.length ?
       '<table class="tbl"><tr><th>Servicio</th><th>Estado</th><th style="text-align:right">Grupo</th></tr>' +
@@ -101,7 +125,7 @@
       '<p class="c-dim" style="margin-top:12px">No hay servicios configurados (SMARTPANEL_SERVICES).</p>');
 
     ui.set(el, ".js-temps", temps.length ? temps.map(function (t) {
-      var pct = Math.min(100, t.celsius / 90 * 100);
+      var pct = Math.min(100, Math.max(0, t.celsius / 90 * 100));
       return '<div class="temp-row"><span class="n">' + ui.esc(({soc_thermal:"SoC",bigcore0_thermal:"CPU Big 0",bigcore1_thermal:"CPU Big 1",littlecore_thermal:"CPU Little",center_thermal:"Centro",gpu_thermal:"GPU Mali",npu_thermal:"NPU",nvme:"NVMe"})[t.chip] || t.sensor) + '</span><span class="bar"><b style="width:' + pct.toFixed(0) + "%" +
         (t.celsius >= (t.chip==="nvme"?75:80) ? ";background:var(--red)" : t.celsius >= 65 ? ";background:var(--yellow)" : "") + '"></b></span><span class="v">' + ui.num(t.celsius, 1) + "°C</span></div>";
     }).join("") : '<p class="c-dim" style="margin-top:12px">Este equipo no expone sensores de temperatura.</p>');

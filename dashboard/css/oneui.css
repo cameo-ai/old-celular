@@ -1,0 +1,121 @@
+/* SmartPanel · One UI nocturna. Conserva la geometría del WebView en modo kiosco. */
+:root{--bg-0:#07172f;--bg-1:#0c2245;--bg-2:#102b52;--panel:#10294dcf;--panel-strong:#19395ee6;--panel-inner:rgba(149,189,245,.08);--line:rgba(173,203,244,.19);--line-soft:rgba(173,203,244,.14);--text:#f7faff;--text-2:#dfebff;--text-3:#a9bfdc;--blue:#89bdff;--cyan:#8cbdff;--radius:26px;--radius-sm:17px;--sp-surface:#10274d;--sp-accent:#b5d4ff;--sp-ink:#0b2a50;--sp-ambient:radial-gradient(ellipse at 13% 11%,#173f78 0%,transparent 51%),radial-gradient(ellipse at 86% 90%,#122f62 0%,transparent 53%),#071832}
+body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{background:#07172f}
+#stage .screen{width:100%;font-variant-numeric:tabular-nums;background:var(--sp-ambient)}
+#stage .screen:focus,.one-dock:focus,.one-menu:focus{outline:0}
+#stage .screen input,#stage .screen select,#stage .screen button,#settings a,.one-dock,.one-menu button,.one-float button,.one-puck{font-family:inherit}
+#stage .screen button:focus,#stage .screen input:focus,#stage .screen select:focus,#settings a:focus,.one-menu button:focus,.one-puck:focus,.one-dock:focus{outline:2px solid #c8e3ff;outline-offset:2px}
+#stage .screen button:focus:not(:focus-visible),.one-menu button:focus:not(:focus-visible),.one-dock:focus:not(:focus-visible){outline:none}
+#stage .screen button:disabled{opacity:.49;cursor:default}
+#stage .sidebar{background:none;border:0;padding:34px 29px 30px 34px;width:326px}
+#stage .brand{align-items:center;height:68px}
+#stage .brand .logo{color:#d9eaff;width:42px;height:42px;margin-right:12px;display:flex;justify-content:center;align-items:center;background:#90bdff26;border-radius:16px;flex:none}
+#stage .brand .logo svg{width:25px;height:25px}
+#stage .brand h1{font-size:27px;font-weight:700;letter-spacing:-.7px;line-height:1.08;white-space:normal}
+#stage .sidebar .selector{padding:10px 12px;margin-top:18px;border-radius:100px;background:#9dc8ff18;font-size:16px;max-width:100%}
+#stage .sidebar .js-selector{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .sidebar .selector .chev{display:none}
+#stage .sidebar .searchbox{padding:0;background:none;border:0;margin-top:9px;color:#d9eaff;font-size:14px}
+#stage .sidebar .searchbox .live-dot{box-shadow:none}
+#stage .sidebar .date-line{margin-top:13px;font-size:13px;color:#d3e4ff}
+#stage .sidebar .divider{margin-top:9px}
+#stage .sidebar .illustration{width:250px;height:167px;margin-top:8px}
+#stage .sidebar .illustration img{opacity:.85}
+#stage .sidebar .illus-badge{border-radius:100px;box-shadow:none;background:#142c58;top:73%;border-color:#a5c5ff63}
+#stage .sidebar .big-value{line-height:1.05;font-weight:450;font-size:66px;letter-spacing:-3px;margin-top:9px}
+#stage .sidebar .big-status{font-size:20px;font-weight:650}
+#stage .sidebar .side-foot{left:34px;bottom:49px;border-color:var(--line)}
+#stage .main{padding:34px 30px 0 15px}
+#stage .topbar{height:48px;border:0;border-radius:100px;background:#112b51d9;padding:0 13px;overflow:hidden}
+#stage .topbar .sep{display:none}
+#stage .topbar .tabs{min-width:0;flex:0 1 auto;overflow:auto;scrollbar-width:none}
+#stage .topbar .tabs::-webkit-scrollbar{display:none}
+#stage .topbar .tab{border:0;background:none;border-radius:100px;padding:7px 11px;color:#dceaff}
+#stage .topbar .tab.on{background:#335b8c;color:#fff}
+#stage .topbar .tab.js-open-settings{color:#fff;cursor:pointer}
+#stage .topbar .dots{display:none}
+#stage .clock{font-size:17px;font-weight:600;flex:none}
+#stage .grid{top:98px;left:15px;right:30px;bottom:29px}
+#stage .panel,#stage .panel.glow{border-radius:26px;border:1px solid #8fb7f527;box-shadow:none;background:#10284ddf}
+#stage .panel h2{font-size:20px;line-height:25px;letter-spacing:-.2px}
+#stage .panel .row-card{border:0;border-radius:16px;background:#8db5f21a}
+#stage .panel .row-card .t2,#stage .panel .st .k,#stage .panel .tbl th{color:#c4d8f4}
+#stage .row-card .bar{background:#b6d6ff30}
+#stage .pending{position:relative;text-align:center}
+#stage .pending .pico{display:flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:29px;background:#92bdff24;color:#dbeaff;margin-bottom:20px}
+#stage .pending .pico svg{width:45px;height:45px}
+#stage .pending h3{font-size:31px;letter-spacing:-.6px}
+#stage .pending p{font-size:17px;line-height:1.45}
+#stage .pending .phase{background:#b3d3ff1e;border:0;color:#e1edff}
+#stage .pending li:before{color:#b5d4ff}
+#stage .screen .svc-page,#stage .screen .net-page,#stage .screen .wx-f2{background:transparent}
+#stage .screen .svc-group,#stage .screen .net-card,#stage .screen .wx-f2 .wx-glass{background:#0d2549e5;border:1px solid #96baf82b;border-radius:26px;box-shadow:none}
+#stage .screen .svc-summary{border-radius:22px;background:#234a77;border:1px solid #a0c7ff36}
+#stage .screen .svc-line,#stage .screen .net-line{border-color:#aac7f329;color:#e8f1ff}
+#stage .screen .net-value{font-weight:500;letter-spacing:-2px}
+#stage .screen .net-card b{display:inline-block;margin-bottom:8px;color:#edf5ff}
+#stage .screen .net-head,#stage .screen .wx-f2 .wx-top,#stage .screen .ct-head,#stage .screen .ag-nav,#stage .screen .rd-state{color:#edf5ff}
+#stage .screen .net-head>span:first-child,#stage .screen .wx-f2 .wx-top>span:first-child,#stage .screen .ct-head>span:first-child,#stage .screen .utility-title,#stage .screen .svc-page .net-head>span:first-child{font-size:29px;letter-spacing:-.6px;font-weight:700}
+#stage .screen .wx-f2 .wx-glass h2{font-weight:650}
+#stage .screen .wx-f2 .wx-tabs button{border:0;border-radius:100px;background:#29496e}
+#stage .screen .wx-f2 .wx-tabs button.on{background:#b5d4ff;color:#0b2a50;font-weight:650}
+#stage .screen .wx-f2 .wx-extra span{border-radius:13px;background:#8eb7ff1b}
+#stage .screen .wx-f2 .map{border-radius:17px}
+#stage #screen-clocktools,#stage #screen-agenda,#stage #screen-radio,#stage #screen-music{padding:32px 35px 62px;background:var(--sp-ambient)}
+#stage #screen-photos{background:var(--sp-ambient)}
+#stage .screen .ct-card,#stage .screen .ag-card,#stage .screen .rd-card,#stage .screen .mu-card,#stage .screen .ph-bar{border-radius:27px;background:#0d2549e5;border:1px solid #96baf82b;scrollbar-width:thin}
+#stage .screen .ct-card h2,#stage .screen .ag-card h2,#stage .screen .rd-card h2,#stage .screen .mu-card h2{font-size:26px;font-weight:680;letter-spacing:-.55px}
+#stage .screen .ct-now,#stage .screen .ct-watch{font-weight:450;letter-spacing:-3px}
+#stage .screen .ct-card input,#stage .screen .ag-card input,#stage .screen .rd-card input,#stage .screen .mu-card input,#stage .screen .ct-card select,#stage .screen .ag-card select,#stage .screen .ph-bar select{background:#183962;color:#f7faff;border:1px solid #99bff34a;border-radius:14px;accent-color:#a3ceff}
+#stage .screen .ag-days button{border:0;border-radius:17px;background:#87b3ff15}
+#stage .screen .ag-days .today{box-shadow:inset 0 0 0 2px #92bfff}
+#stage .screen .ag-days .selected{background:#b5d4ff;color:#0b2a50}
+#stage .screen .rd-art,#stage .screen .mu-art{border-radius:48px;background:radial-gradient(ellipse at 18% 10%,#6faae8,#284a83 74%);color:#f7fbff}
+#stage .screen .ph-empty{font-weight:650;color:#e5efff}
+#stage .screen .ph-empty small{font-weight:400;color:#c4d9f6}
+#stage .screen .ph-bar{bottom:63px}
+#stage .screen .ct-card button,#stage .screen .ag-card button:not(.selected),#stage .screen .rd-card button,#stage .screen .mu-card button,#stage .screen .ph-bar button,#stage .screen:not(#screen-weather) .js-open-settings,#stage .screen .net-head .js-open-settings{background:#254768;color:#f6faff;border:0;border-radius:100px;padding:9px 14px;cursor:pointer}
+#stage .screen .ct-card .ct-primary,#stage .screen .ag-card .ag-add,#stage .screen .rd-card .rd-primary,#stage .screen .mu-card .mu-pick,#stage .screen .mu-card .mu-play{background:#b5d4ff;color:#0b2a50;font-weight:700}
+#stage .screen .ct-card ::placeholder,#stage .screen .ag-card ::placeholder,#stage .screen .rd-card ::placeholder{color:#bac9de}
+#stage #settings{width:100%;background:#030d22cc}
+#stage #settings .sheet{left:50%;transform:translateX(-50%);background:#10284c;border-radius:32px;border:1px solid #84ade552;box-shadow:none}
+#stage #settings h2{font-size:30px}
+#stage #settings a.close{background:#bdd9ff;color:#0b2a50;border-radius:100px}
+#stage #settings .set-block{margin-bottom:15px}
+#stage #settings .seg,#stage #settings .chk,#stage #settings .stepper a{border-radius:13px}
+#stage #settings .seg a.on,#stage #settings .chk.on{background:#264f7d;color:#fff}
+#stage #toast{border-radius:100px;background:#233e6a;border:1px solid #85b4f4a1;color:#fff}
+.one-puck,.one-dock{color:#f8fbff!important;background:#102b53ec!important;border:1px solid #9fc6ff50!important;border-radius:100px!important;min-height:38px;font-size:14px!important;font-weight:650!important;padding:8px 14px!important}
+.one-dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:1000}
+.one-dock svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+.one-float{background:#10284cf8!important;border:1px solid #a4cbff50!important;border-radius:24px!important;bottom:59px!important;color:#f7faff!important}
+.one-float button{background:#26496e!important;border-radius:100px!important;color:#f7faff!important;border:0!important;padding:7px 11px!important;margin-bottom:4px}
+.one-float input,.one-float select{border-radius:12px!important;border-color:#98beff55!important;background:#173862!important;color:#f7faff!important}
+.one-back[hidden]{display:none!important}
+.one-back{font-family:inherit;position:fixed;inset:0;z-index:1010;background:#030c21cc;display:flex;align-items:center;justify-content:center;padding:12px}
+.one-menu{width:720px;max-width:100%;max-height:100%;overflow:auto;background:#11284efc;border:1px solid #96bcff60;border-radius:26px;padding:18px 22px;box-shadow:0 12px 40px #02081980}
+.one-menu .one-menu-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.one-menu h2{font-size:23px;letter-spacing:-.45px}
+.one-menu h3{color:#c2d7f6;font-size:12px;margin:10px 0 5px;font-weight:650}
+.one-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:6px}
+.one-menu-chip{display:flex;align-items:center;justify-content:flex-start;text-align:left;background:#8ab3f01b;border:1px solid #a9c9ff22;border-radius:13px;min-height:40px;color:#f5f9ff;padding:6px 9px;font-size:12px;cursor:pointer}
+.one-menu-chip[aria-current="true"]{background:#b5d4ff;color:#0b2a50;font-weight:700}
+.one-menu-chip svg{width:17px;height:17px;margin-right:7px;flex:none}
+.one-menu-chip small{display:block;opacity:.74;font-size:10px}
+@media(max-width:460px){.one-menu{padding:12px}.one-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.one-puck,.one-dock{font-size:12px!important;padding:5px 10px!important}}
+@media(prefers-reduced-motion:reduce){#stage .screen,#stage .screen .ph-image{transition:none}}
+/* Leave room for the dock at kiosk scale and align long module labels. */
+#stage #screen-cloudmonitor .p-list{height:224px}
+#stage #screen-cloudmonitor .p-a,#stage #screen-cloudmonitor .p-b{top:238px;height:215px}
+#stage #screen-cloudmonitor .p-wide{top:468px;height:87px}
+#stage #screen-cloudmonitor .side-foot{bottom:76px}
+#stage #screen-weather .spw-wrap{padding-bottom:86px}
+#stage #screen-agenda .ag-grid,#stage #screen-clocktools .ct-grid,#stage #screen-music .mu-grid,#stage #screen-radio .rd-grid{height:522px}
+#stage #screen-agenda .ag-grid{grid-template-columns:1.38fr 1fr}
+#stage #screen-agenda .ag-head,#stage #screen-radio .rd-head,#stage #screen-clocktools .ct-head{min-height:42px}
+#stage #screen-systemcheck .big-value,#stage #screen-nextcloud .big-value,#stage #screen-securityhub .big-value,#stage #screen-powermonitor .big-value,#stage #screen-dockercluster .big-value,#stage #screen-logaudit .big-value{font-size:37px;letter-spacing:-1px}
+#stage #settings .set-col{padding-bottom:12px}
+#stage #screen-cloudmonitor .p-list .row-card{height:49px;margin-top:8px}
+#stage #screen-netconnect .net-card{min-height:420px;max-height:500px;overflow:auto;padding:24px 27px;font-size:25px}
+#stage #screen-netconnect .net-line{padding:16px 0}
+#stage #screen-netconnect .net-line small{font-size:18px;color:#c4d9f6}

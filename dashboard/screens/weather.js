@@ -413,15 +413,16 @@ function samsungWeather(SP, CSS) {
     if(!figure||!body||!window.requestAnimationFrame)return;
     var reduce=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):null;
     var armNear=root.querySelector(".spw-walk-arm-near"),armFar=root.querySelector(".spw-walk-arm-far");
-    var PI=Math.PI, DEG=180/PI, stride=76, cycles=2.4, stance=.62, total=3100, travel=stride*cycles;
+    var PI=Math.PI, DEG=180/PI, stride=64, cycles=2, stance=.58, total=2700, travel=stride*cycles;
     var frame=0,active=false,start=null;
     function leg(name,h,k,a,offset){
       var el=root.querySelector(".spw-walk-leg-"+name),knee=el.querySelector(".spw-walk-knee"),foot=knee.querySelector(".spw-walk-foot");
       var vx=k[0]-h[0],vy=k[1]-h[1],wx=a[0]-k[0],wy=a[1]-k[1];
       return {el:el,knee:knee,foot:foot,h:h,k:k,a:a,offset:offset,l1:Math.sqrt(vx*vx+vy*vy),l2:Math.sqrt(wx*wx+wy*wy),b1:Math.atan2(vy,vx),b2:Math.atan2(wy,wx)};
     }
+    // Equal joint lengths and the same floor for both legs; only depth and phase differ.
     var near=leg("near",[52,129],[55,175],[53,226],0);
-    var far=leg("far",[62,129],[62,174],[61,226],.5);
+    var far=leg("far",[60,129],[63,175],[61,226],.5);
     function clamp(x,a,b){return Math.min(Math.max(x,a),b);}
     function smooth(x){x=clamp(x,0,1);return x*x*(3-2*x);}
     function easeTravel(x){
@@ -437,13 +438,15 @@ function samsungWeather(SP, CSS) {
       if(f>stance){
         var s=(f-stance)/(1-stance), arc=Math.sin(PI*s);
         planted+=smooth(s)*stride;
-        lift=17*arc;
-        pitch=12*Math.sin(2*PI*s);
+        lift=14*arc*arc;
+        pitch=9*Math.sin(2*PI*s)*arc;
       }
       var x=(planted-p*stride-l.a[0])*weight+l.a[0];
       var y=l.a[1]-lift*weight-bob;
       var dx=x-l.h[0],dy=y-l.h[1];
-      var d=clamp(Math.sqrt(dx*dx+dy*dy),Math.abs(l.l1-l.l2)+.01,l.l1+l.l2-.012);
+      var reach=Math.sqrt(dx*dx+dy*dy);
+      var d=clamp(reach,Math.abs(l.l1-l.l2)+.01,l.l1+l.l2-.012);
+      x=l.h[0]+dx*d/reach;y=l.h[1]+dy*d/reach;
       var a1=Math.atan2(dy,dx)-Math.acos(clamp((l.l1*l.l1+d*d-l.l2*l.l2)/(2*l.l1*d),-1,1));
       var kx=l.h[0]+l.l1*Math.cos(a1),ky=l.h[1]+l.l1*Math.sin(a1);
       var a2=Math.atan2(y-ky,x-kx);
@@ -461,14 +464,16 @@ function samsungWeather(SP, CSS) {
       start=start===null?now:start;
       var u=clamp((now-start)/total,0,1);
       if(u>=1){stop();return;}
-      var p=easeTravel(u)*cycles, weight=smooth(p/.21)*smooth((cycles-p)/.23);
-      var bob=(6+2.1*Math.cos(p*4*PI))*weight;
-      figure.style.transform="translate3d("+(-50+(p*stride-travel)*100/110).toFixed(3)+"%,-100%,0)";
+      // Start and finish in double support, easing over a symmetric entry and exit.
+      var distance=easeTravel(u)*cycles, p=distance+.04;
+      var weight=smooth(distance/.19)*smooth((cycles-distance)/.19);
+      var bob=(5+1.6*Math.cos((p-.10)*4*PI))*weight;
+      figure.style.transform="translate3d("+(-50+(distance*stride-travel)*100/110).toFixed(3)+"%,-100%,0)";
       body.setAttribute("transform","translate(0 "+bob.toFixed(3)+")");
       pose(near,p,weight,bob);pose(far,p,weight,bob);
-      var swing=Math.sin(2*PI*(p+.04))*weight;
-      rotate(armNear,9*swing-5*weight,[52,75]);
-      rotate(armFar,-10*swing+3*weight,[64,74]);
+      var swing=Math.cos(2*PI*(p-.08))*weight;
+      rotate(armNear,8*swing-3*weight,[52,75]);
+      rotate(armFar,-8*swing-3*weight,[64,74]);
       frame=window.requestAnimationFrame(tick);
     }
     function refresh(){

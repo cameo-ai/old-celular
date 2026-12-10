@@ -355,9 +355,61 @@ function samsungWeather(SP, CSS) {
     if(dawn&&list.length){for(var i=1;i<list.length;i++){var prior=list[i-1],next=list[i];if(prior.date===next.date&&prior.time<dawn&&dawn<next.time&&(!d.today.date||d.today.date===prior.date)){list.splice(i,0,{time:dawn,dawn:true});break;}}}
     return list;
   }
+  function mountWeatherWalker(heading){
+    var title=document.getElementById(heading),root=title&&title.closest(".spw");
+    var screen=root&&root.closest(".screen"),canvas=root&&root.querySelector(".spw-mono-walk");
+    if(!screen||!canvas||!window.MutationObserver||!window.matchMedia)return;
+    var ctx=canvas.getContext("2d"),back=canvas.parentNode;if(!ctx)return;
+    var reduced=window.matchMedia("(prefers-reduced-motion: reduce)"),atlas=null,ready=false,active=false,raf=0;
+    var width=144,height=328,columns=7,frameCount=42,firstFrame=3,cycleMs=1400;
+    function stop(){
+      cancelAnimationFrame(raf);raf=0;
+      back.removeAttribute("data-mono-drawn");back.style.removeProperty("--mono-x");
+    }
+    function play(){
+      if(!active||!ready||reduced.matches)return;
+      cancelAnimationFrame(raf);
+      back.setAttribute("data-mono-drawn","");
+      var started=null,last=-1;
+      var travel=Math.max(20,Math.min(back.clientWidth*.16,canvas.getBoundingClientRect().height*.35));
+      function animate(now){
+        if(!active||reduced.matches){stop();return;}
+        if(started===null)started=now;
+        var progress=Math.min(1,(now-started)/cycleMs);
+        var frame=(firstFrame+Math.floor(progress*frameCount))%frameCount;
+        if(last!==frame){
+          ctx.clearRect(0,0,width,height);
+          ctx.drawImage(atlas,(frame%columns)*width,Math.floor(frame/columns)*height,width,height,0,0,width,height);
+          last=frame;
+        }
+        back.style.setProperty("--mono-x",((.5-progress)*travel).toFixed(1)+"px");
+        if(progress<1)raf=requestAnimationFrame(animate);
+      }
+      raf=requestAnimationFrame(animate);
+    }
+    function sync(){
+      var next=screen.classList.contains("active")&&!document.hidden&&!reduced.matches;
+      if(next===active)return;
+      active=next;
+      if(!active){stop();return;}
+      if(atlas){if(ready)play();return;}
+      atlas=new Image();
+      atlas.onload=function(){ready=atlas.naturalWidth===width*columns&&atlas.naturalHeight===height*6;if(ready)play();};
+      atlas.onerror=function(){atlas=null;ready=false;stop();};
+      atlas.src="assets/illustrations/smartpanel-mono-atlas.webp";
+    }
+    if(reduced.addEventListener)reduced.addEventListener("change",sync);
+    else if(reduced.addListener)reduced.addListener(sync);
+    var observer=new MutationObserver(sync);
+    observer.observe(screen,{attributes:true,attributeFilter:["class"]});
+    document.addEventListener("visibilitychange",sync);
+    sync();
+  }
+  CSS += "\n/* 3D weather character: one leftward walk at entry, still fallback, no live WebGL. */\n.spw-still-figure.spw-mono{transform:translate(calc(-50% + var(--mono-x, 0px)),-100%)}\n.spw-back .spw-still-shadow{margin-left:var(--mono-x,0px)}\n.spw-back:not([data-mono-drawn]) .spw-mono-walk,.spw-back[data-mono-drawn] .spw-mono-fijo{visibility:hidden}\n";
   function render(){
     var heading="spw-title-"+(++id);
-    return '<style>'+CSS+'</style><main class="spw" aria-label="Tiempo actual"><div class="spw-back" aria-hidden="true"><span class="spw-still-shadow"></span><img class="spw-still-figure" src="assets/illustrations/smartpanel-chaqueta-azul.webp" alt="" decoding="async"></div><header class="spw-top"><div><time class="js-clock"></time><span class="js-pill searchbox" role="status"><span class="js-pill-text">Conectando…</span></span></div><button type="button" class="spw-btn js-open-settings">Ajustes</button></header>'+
+    window.setTimeout(function(){mountWeatherWalker(heading);},0);
+    return '<style>'+CSS+'</style><main class="spw" aria-label="Tiempo actual"><div class="spw-back" aria-hidden="true"><span class="spw-still-shadow"></span><img class="spw-still-figure spw-mono spw-mono-fijo" src="assets/illustrations/smartpanel-mono-fijo.webp" alt="" decoding="async"><canvas class="spw-still-figure spw-mono spw-mono-walk" width="144" height="328" aria-hidden="true"></canvas></div><header class="spw-top"><div><time class="js-clock"></time><span class="js-pill searchbox" role="status"><span class="js-pill-text">Conectando…</span></span></div><button type="button" class="spw-btn js-open-settings">Ajustes</button></header>'+
       '<div class="spw-wrap"><section class="spw-hero" aria-labelledby="'+heading+'"><h1 class="spw-city" id="'+heading+'">Tiempo actual</h1><div class="spw-now">—</div><p class="spw-cond"></p><div class="spw-detail"></div><div class="spw-stamp"></div></section>'+
       '<div class="spw-cards"><section class="spw-card spw-hourly" aria-label="Pronóstico por hora"><p class="spw-summary">Esperando datos del tiempo…</p><div class="spw-hour-data"></div><button type="button" class="spw-link" data-w="forecast" disabled>Previsión de 48 horas <span aria-hidden="true">›</span></button></section>'+
       '<section class="spw-card spw-today" aria-label="Condiciones de hoy"><p class="spw-kicker"></p><div class="spw-today-line"><div class="spw-today-copy"></div><strong class="spw-today-number"></strong></div><div class="spw-pagination" aria-label="Datos de hoy">'+["Temperatura","Viento","Índice UV","Presión","Humedad","Visibilidad"].map(function(n,i){return '<button type="button" class="spw-page" data-w="metric" data-n="'+i+'" aria-label="'+n+'" aria-pressed="'+(i===0)+'"><i></i></button>';}).join("")+'</div></section>'+
@@ -514,3 +566,4 @@ function samsungWeather(SP, CSS) {
   });
   SP.registerScreen({id:"weatherforecast",name:"Pronóstico",accent:"#f5c04a",endpoint:"weather",refreshMs:300000,render:elegantForecast,update:forecastUpdate});
 })(window.SP = window.SP || {});
+

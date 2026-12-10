@@ -67,14 +67,25 @@
   function fit() {
     var stage = document.getElementById("stage");
     var w = window.innerWidth, h = window.innerHeight;
-    var inset = topControls.offsetHeight;
+    var insideWeather = current === "weather" && weatherHeader;
+    var host = insideWeather ? weatherHeader : document.getElementById("viewport");
+    if (topControls.parentNode !== host) {
+      if (insideWeather) host.insertBefore(topControls, weatherSettings);
+      else host.appendChild(topControls);
+    }
+    var inset = insideWeather ? 0 : topControls.offsetHeight;
     var k = Math.min(w / 1280, Math.max(1, h - inset) / 720);
     var logicalWidth = w / k;
     stage.style.width = logicalWidth + "px";
     var free = Math.max(0, h - inset - 720 * k);
     var offset = Math.max(0, Math.min(free, free / 2 + shift.y));
     var ox = shift.x, oy = inset + offset;
-    topControls.style.top = offset.toFixed(1) + "px";
+    topControls.style.top = insideWeather ? "" : offset.toFixed(1) + "px";
+    if (insideWeather) {
+      weatherHeader.style.setProperty("--weather-control-height", Math.max(44, 36 / k) + "px");
+      weatherHeader.style.setProperty("--weather-control-text", Math.max(15, 12 / k) + "px");
+      weatherHeader.style.setProperty("--weather-control-pad", Math.max(10, 8 / k) + "px");
+    }
     var t = "translate(" + ox.toFixed(1) + "px," + oy.toFixed(1) + "px) scale(" + k.toFixed(5) + ")";
     stage.style.webkitTransform = t;
     stage.style.transform = t;
@@ -368,6 +379,7 @@
     void el.offsetWidth;
     el.className = "screen active";
     closeControlPanels();
+    fit();
     restartCarousel();
   }
 
@@ -729,6 +741,7 @@
   var notices = [];
   var noticeButton = null, noticePanel = null;
   var topControls = null, toolsButton = null, toolsPanel = null;
+  var weatherHeader = null, weatherSettings = null;
 
   function installTopControls() {
     topControls = document.createElement("nav");
@@ -738,6 +751,11 @@
       topControls.appendChild(button);
     });
     document.getElementById("viewport").appendChild(topControls);
+    weatherHeader = byId.weather && byId.weather.el.querySelector(".spw-top");
+    if (weatherHeader) {
+      weatherSettings = weatherHeader.querySelector(".js-open-settings");
+      weatherHeader.parentNode.addEventListener("scroll", alignNoticePanel, {passive:true});
+    }
   }
 
   function closeControlPanels() {

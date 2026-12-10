@@ -154,10 +154,34 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
 #stage #screen-agenda .ag-days button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* Shared upper strip: fit() reserves its measured height outside the screen canvas. */
-.sp-top-controls{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;padding:3px 8px;background:var(--sp-top,#153453);border-bottom:1px solid var(--sp-rim,#9fc6ff50)}
+.sp-top-controls{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;padding:3px 8px;background:transparent}
 .sp-top-controls>button{margin:2px 4px;min-height:42px;white-space:nowrap;cursor:pointer}
 .sp-top-controls svg{pointer-events:none}
 .sp-notice-float{bottom:auto!important}
 #viewport.sp-blackout{background:#000}
 #viewport.sp-blackout .sp-top-controls{visibility:hidden!important}
 @media(max-width:350px){.sp-top-controls{padding-right:2px;padding-left:2px}.sp-top-controls>button{margin-left:2px;margin-right:2px}.sp-top-controls svg{display:none}}
+
+/* Translucent controls. In El tiempo, the existing sky renders behind them. */
+.sp-top-controls>button,.spw-top>.spw-btn{
+  background:#0a234778!important;border:1px solid #e3f2ff75!important;
+  color:#fff!important;text-shadow:0 1px 3px #04142c
+}
+#stage #screen-weather .spw-top{
+  height:auto;min-height:68px;padding-top:4px;padding-bottom:4px
+}
+.spw-top .sp-top-controls{
+  position:static;z-index:auto;margin-left:auto;padding:0;flex-wrap:nowrap
+}
+#stage #screen-weather .spw-top .sp-top-controls>button,
+#stage #screen-weather .spw-top>.spw-btn{
+  box-sizing:border-box;min-height:var(--weather-control-height,44px);
+  font-size:var(--weather-control-text,15px)!important;
+  padding:0 var(--weather-control-pad,10px)!important;white-space:nowrap;
+}
+@media (orientation:portrait){
+  #stage #screen-weather .spw-top{flex-wrap:wrap;justify-content:flex-end;padding-left:3%;padding-right:3%;padding-bottom:9px}
+  #stage #screen-weather .spw-top>div{order:3;width:100%;min-height:34px;margin-top:5px}
+  .spw-top .sp-top-controls{margin-left:0}
+  .spw-top .sp-top-controls svg{display:none}
+}

@@ -362,39 +362,55 @@ function samsungWeather(SP, CSS) {
     if(!screen||!parked||!window.MutationObserver||!window.matchMedia)return;
     var reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     var cast=[
-      {id:"azul",src:"assets/illustrations/smartpanel-horizonte-regreso.webp",pose:"assets/illustrations/smartpanel-horizonte-fijo.webp"},
-      {id:"tablet",src:"assets/illustrations/smartpanel-tablet-regreso.webp",pose:"assets/illustrations/smartpanel-tablet-fijo.webp"}
+      {id:"azul",src:"assets/illustrations/smartpanel-horizonte-regreso.webp",pose:"assets/illustrations/smartpanel-horizonte-fijo.webp",time:4200},
+      {id:"tablet",src:"assets/illustrations/smartpanel-tablet-regreso.webp",pose:"assets/illustrations/smartpanel-tablet-fijo.webp",time:4200},
+      {id:"morado",src:"assets/illustrations/smartpanel-morado-regreso.webp",pose:"assets/illustrations/smartpanel-morado-fijo.webp",idle:"assets/illustrations/smartpanel-morado-brisa.webp",time:5080}
     ];
-    var active=false,selected=null,img=null,url=null,end=null,serial=0,bodies={},pending={};
-    var characterKey="sp.weather.lastCharacter",lastShown=null;
-    try {lastShown=localStorage.getItem(characterKey);} catch(e){/* Some browser modes disallow storage. */}
-    function rememberCharacter(entry){
-      lastShown=entry.id;
-      root.setAttribute("data-personaje",entry.id);
-      try {localStorage.setItem(characterKey,lastShown);} catch(e){/* In-memory rotation still works. */}
-    }
+    var active=false,selected=null,img=null,url=null,end=null,serial=0,bodies={},pending={},upcoming=null;
+    var characterKey="sp.weather.lastCharacter",bagKey="sp.weather.cast3.remaining",lastShown=null,bag=[];
+    var ids=cast.map(function(c){return c.id;});
+    try {
+      lastShown=localStorage.getItem(characterKey);
+      var saved=JSON.parse(localStorage.getItem(bagKey)||"[]");
+      if(Array.isArray(saved))bag=ids.filter(function(id){return saved.indexOf(id)!==-1;});
+    }catch(e){/* In-memory selection also works without storage. */}
 
-    function stopMotion(){
-      serial++;clearTimeout(end);
-      back.removeAttribute("data-horizon-playing");
-      if(img){img.onload=img.onerror=null;img.remove();img=null;}
+    function rememberCharacter(entry){
+      lastShown=entry.id;bag=bag.filter(function(id){return id!==entry.id;});
+      root.setAttribute("data-personaje",entry.id);
+      try {localStorage.setItem(characterKey,lastShown);localStorage.setItem(bagKey,JSON.stringify(bag));}catch(e){}
+    }
+    function discardUpcoming(item){
+      if(!item)return;
+      item.img.onload=item.img.onerror=null;
+      URL.revokeObjectURL(item.url);
+      if(upcoming===item)upcoming=null;
+    }
+    function clearPicture(){
+      if(img){img.remove();img=null;}
       if(url){URL.revokeObjectURL(url);url=null;}
     }
+    function stopMotion(){
+      serial++;clearTimeout(end);
+      back.removeAttribute("data-horizon-playing");back.removeAttribute("data-mono-phase");
+      if(upcoming)discardUpcoming(upcoming);
+      clearPicture();
+    }
     function selectCharacter(){
-      var choices=cast.filter(function(c){return c.id!==lastShown;});
-      if(!choices.length)choices=cast;
-      return choices[Math.floor(Math.random()*choices.length)];
+      var options=cast.filter(function(c){return c.id!==lastShown&&bag.indexOf(c.id)!==-1;});
+      if(!options.length){
+        bag=ids.slice();
+        options=cast.filter(function(c){return c.id!==lastShown;});
+      }
+      return options[Math.floor(Math.random()*options.length)]||cast[0];
     }
     function showPose(entry,ticket){
-      if(parked.getAttribute("src")===entry.pose&&parked.complete&&parked.naturalWidth){
-        rememberCharacter(entry);return Promise.resolve(true);
-      }
+      if(parked.getAttribute("src")===entry.pose&&parked.complete&&parked.naturalWidth){rememberCharacter(entry);return Promise.resolve(true);}
       return new Promise(function(resolve){
         var next=new Image();
         next.onload=function(){
           if(ticket!==serial||!active){resolve(false);return;}
-          // Replace only after the next still is decoded. If it fails, the
-          // previous character remains visible instead of leaving an empty scene.
+          // The previous still stays visible until the new pose is ready.
           next.className=parked.className;next.alt="";
           parked.parentNode.replaceChild(next,parked);parked=next;
           rememberCharacter(entry);resolve(true);
@@ -403,36 +419,59 @@ function samsungWeather(SP, CSS) {
         next.src=entry.pose;
       });
     }
-    function clip(entry){
-      if(bodies[entry.id])return Promise.resolve(bodies[entry.id]);
-      if(!pending[entry.id])pending[entry.id]=fetch(entry.src).then(function(r){
+    function clip(src){
+      if(bodies[src])return Promise.resolve(bodies[src]);
+      if(!pending[src])pending[src]=fetch(src).then(function(r){
         if(!r.ok)throw new Error("Sin animación");
         return r.blob();
       }).then(function(blob){
         if(!blob.size)throw new Error("Animación vacía");
-        delete pending[entry.id];bodies[entry.id]=blob;return blob;
-      }).catch(function(err){delete pending[entry.id];throw err;});
-      return pending[entry.id];
+        delete pending[src];bodies[src]=blob;return blob;
+      }).catch(function(err){delete pending[src];throw err;});
+      return pending[src];
+    }
+    function alive(ticket){return ticket===serial&&active&&!reduced.matches;}
+    function showAnimation(blob,ticket,phase,next){
+      if(!blob||!alive(ticket))return;
+      if(upcoming)discardUpcoming(upcoming);
+      var item={img:new Image(),url:URL.createObjectURL(blob)};
+      upcoming=item;
+      var im=item.img;
+      im.className="spw-still-figure spw-horizon-motion";
+      im.alt="";im.setAttribute("aria-hidden","true");
+      im.onload=function(){
+        if(upcoming!==item||!alive(ticket))return;
+        if(im.naturalWidth!==320||im.naturalHeight!==320){stopMotion();return;}
+        im.onload=im.onerror=null;upcoming=null;clearPicture();
+        img=im;url=item.url;back.appendChild(im);
+        back.setAttribute("data-horizon-playing","");
+        back.setAttribute("data-mono-phase",phase);
+        if(next)end=setTimeout(next.run,next.ms);
+      };
+      im.onerror=function(){if(upcoming===item&&alive(ticket))stopMotion();};
+      im.src=item.url;
     }
     function start(){
       stopMotion();
       var entry=selected,ticket=serial;
       showPose(entry,ticket).then(function(visible){
-        if(!visible||ticket!==serial||!active||reduced.matches||!window.fetch||!window.URL||!URL.createObjectURL)return null;
-        return clip(entry);
-      }).then(function(blob){
-        if(!blob||ticket!==serial||!active||reduced.matches)return;
-        var actor=new Image();img=actor;
-        actor.className="spw-still-figure spw-horizon-motion";
-        actor.alt="";actor.setAttribute("aria-hidden","true");
-        actor.onload=function(){
-          if(ticket!==serial||!active)return;
-          if(actor.naturalWidth!==320||actor.naturalHeight!==320){stopMotion();return;}
-          back.appendChild(actor);back.setAttribute("data-horizon-playing","");
-          end=setTimeout(stopMotion,4200);
-        };
-        actor.onerror=function(){if(ticket===serial)stopMotion();};
-        url=URL.createObjectURL(blob);actor.src=url;
+        if(!visible||!alive(ticket)||!window.fetch||!window.URL||!URL.createObjectURL)return;
+        var breeze=entry.idle?clip(entry.idle).catch(function(){return null;}):null;
+        return clip(entry.src).then(function(blob){
+          if(!alive(ticket))return;
+          showAnimation(blob,ticket,"entrada",{
+            ms:entry.time,
+            run:function(){
+              if(!alive(ticket))return;
+              if(!breeze){stopMotion();return;}
+              breeze.then(function(idle){
+                if(!alive(ticket))return;
+                if(idle)showAnimation(idle,ticket,"brisa",null);
+                else stopMotion();
+              });
+            }
+          });
+        });
       }).catch(function(){if(ticket===serial)stopMotion();});
     }
     function sync(){
@@ -452,6 +491,7 @@ function samsungWeather(SP, CSS) {
   }
   CSS += "\n/* A fresh native image per entry, with the final pose always available as a fallback. */\n.spw-back .spw-still-figure.spw-mono-fijo{transform:translate(-50%,-100%)}\n.spw-back .spw-still-figure.spw-horizon-motion{max-width:none;transform:translate(-30%,-100%)}\n.spw[data-light=night] .spw-horizon-motion{filter:brightness(.83) saturate(.87)}\n.spw[data-light=dusk] .spw-horizon-motion{filter:brightness(.92) saturate(.90)}\n.spw-back[data-horizon-playing] .spw-mono-fijo,.spw-back[data-horizon-playing] .spw-still-shadow{visibility:hidden}\n";
   CSS += "\n.spw-overcast-air{display:none}\n.spw[data-sky=overcast] .spw-overcast-air{display:block;position:absolute;inset:0 0 27%;pointer-events:none;background:url(\"assets/illustrations/smartpanel-nubes-cubiertas.webp\") 50% bottom / 112% 100% no-repeat;filter:brightness(.91) saturate(.79)}\n.spw[data-sky=overcast] .spw-back::before{visibility:hidden}\n.spw[data-sky=overcast][data-light=dawn] .spw-overcast-air{filter:brightness(.81) sepia(.28) saturate(.75)}\n.spw[data-sky=overcast][data-light=dusk] .spw-overcast-air{filter:brightness(.70) sepia(.34) hue-rotate(318deg) saturate(.71)}\n.spw[data-sky=overcast][data-light=night] .spw-overcast-air{filter:brightness(.46) saturate(.81)}\n@media(prefers-reduced-motion:no-preference){.spw[data-sky=overcast] .spw-overcast-air{animation:spw-covered-sky 33s ease-in-out infinite alternate}@keyframes spw-covered-sky{from{background-position:46% bottom}to{background-position:54% bottom}}}\n@media(max-width:680px) and (orientation:portrait){.spw-preview[data-sky=overcast] .spw-overcast-air{inset:0 0 auto;height:425px}}\n";
+  CSS += ".spw-back[data-mono-phase=brisa] .spw-still-shadow{visibility:visible}";
   function render(){
     var heading="spw-title-"+(++id);
     window.setTimeout(function(){mountWeatherWalker(heading);},0);

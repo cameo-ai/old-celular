@@ -223,7 +223,14 @@
     if(audible && !monitorSilent()) monitorSound();
   }
   function monitorSilent(){return S.monitorQuiet.enabled && inRange(new Date().getHours(),S.monitorQuiet.from,S.monitorQuiet.to);}
-  function monitorSound(){var n=SP.api.native();if(n&&n.playAlarm)n.playAlarm("");else alarmSound();}
+  var monitorAudio=null;
+  function monitorStop(){if(monitorAudio){monitorAudio.pause();monitorAudio.currentTime=0;}}
+  function monitorSound(){
+    monitorStop();
+    if(!monitorAudio)monitorAudio=new Audio("/assets/alarma.mp3");
+    monitorAudio.volume=1;
+    monitorAudio.play().catch(function(){recordNotice("monitor:audio:error","No se pudo reproducir alarma.mp3","monitor");});
+  }
   function installMonitorTest(){
     var key="sp.monitor.test.v1", banner=document.createElement("div");
     banner.style.cssText="display:none;position:fixed;top:5px;left:50%;transform:translateX(-50%);z-index:1002;background:#59252b;color:white;border:2px solid #ef5350;border-radius:12px;padding:8px 16px;text-align:center;max-width:65vw";
@@ -238,7 +245,7 @@
     noticePanel.addEventListener("click",function(e){
       var a=e.target.getAttribute("data-test"),n=SP.api.native();
       if(a==="sound")monitorSound();
-      if(a==="stop"&&n&&n.stopAlarm)n.stopAlarm();
+      if(a==="stop")monitorStop();
       if(a==="visual"){
         var silent=monitorSilent(), now=Date.now();
         localStorage.setItem(key,JSON.stringify({time:now,silent:silent}));

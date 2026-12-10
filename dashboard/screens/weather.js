@@ -313,6 +313,7 @@ function naturalIcon(code,day){
 
 /* SmartPanel: tema nocturno para Tiempo actual. No cambia la API. */
 function samsungWeather(SP, CSS) {
+  var panelStage=document.getElementById("stage"),panelSolarRoot=null;
   CSS += "\n/* Daylight uses its own art instead of brightening the night (and its stars). */\n.spw[data-light]:not([data-light=night]){\n  --soft:#e7f2f8;--rule:#eff9ff47;--glass:#254851db;background:#325c6b;\n}\n.spw[data-light]:not([data-light=night]) .spw-back{\n  --spw-art:url(\"assets/illustrations/samsung-day.webp\");--spw-scene-position:center 79%;\n  --spw-air:linear-gradient(180deg,#ccdfeb1c 0%,transparent 66%);\n  --spw-read:linear-gradient(90deg,#19384b70 0%,#28495e61 36%,#23475832 64%,#294f6940 100%);\n  --spw-ground:linear-gradient(0deg,#1a333d6b,transparent 27%);\n  background-image:var(--spw-read),var(--spw-ground),var(--spw-air),var(--spw-art);\n  background-size:cover;background-position:center,center,center,var(--spw-scene-position);\n}\n.spw[data-light]:not([data-light=night]) .spw-hero{text-shadow:0 1px 5px #142c3c8c}\n.spw[data-light]:not([data-light=night]) .spw-hourly{background:linear-gradient(170deg,#294a5cd9,#254957ea)}\n.spw[data-light]:not([data-light=night]) .spw-sheet .spw-hourly{background:none}\n.spw[data-light]:not([data-light=night]) .spw-today{background:#294b54df}\n.spw[data-light]:not([data-light=night]) .spw-dialog{background:#224454}\n.spw[data-light]:not([data-light=night]) .spw-btn{background:#22445ac9}\n.spw[data-light]:not([data-light=night]) .spw-rain em{color:#c6deeb}\n.spw[data-light]:not([data-light=night]) .spw-back::before{\n  -webkit-mask-image:linear-gradient(#0009 0%,#0007 15%,transparent 42%);\n  mask-image:linear-gradient(#0009 0%,#0007 15%,transparent 42%);\n}\n.spw[data-light]:not([data-light=night]) .spw-back::after{\n  background:repeating-linear-gradient(177deg,transparent 0 5px,#effaff4d 6px,transparent 8px 12px);\n}\n.spw[data-light]:not([data-light=night])[data-sky=clear] .spw-back{\n  --spw-air:linear-gradient(180deg,#73b6e5f0 0%,#8fc6eaf0 14%,#abd4eb93 42%,#c2dce823 64%,transparent 73%);\n}\n.spw[data-light]:not([data-light=night])[data-sky=rain] .spw-back{\n  --spw-air:linear-gradient(180deg,#5e788b59,#abbcc857 61%,#a6bac82e 77%,transparent);\n}\n.spw[data-light]:not([data-light=night])[data-sky=fog] .spw-back{\n  --spw-air:linear-gradient(180deg,#9db4c0c9,#c2d1d5ad 69%,#d9e2de7a 83%,transparent 96%);\n}\n@media(max-width:680px) and (orientation:portrait){\n  .spw-preview[data-light]:not([data-light=night]) .spw-back{\n    --spw-ground:linear-gradient(0deg,#325c6b 0%,#325c6bee 5%,transparent 23%);\n    --spw-scene-position:64% top;\n    background-size:100% 425px,100% 425px,100% 425px,auto 425px;\n    background-position:center top,center top,center top,var(--spw-scene-position);\n  }\n}\n/* Each low-light period gets its own sky, hills and water, not a filter on the daytime scene. */\n.spw[data-light=dawn]:not([data-light=night]){\n  --glass:#3e525be7;--soft:#eff4fb;--rule:#faf4ec42;background:#49616b;\n}\n.spw[data-light=dusk]:not([data-light=night]){\n  --glass:#35445eea;--soft:#f1edf7;--rule:#faf0ff3a;background:#343d58;\n}\n.spw[data-light=dawn]:not([data-light=night]) .spw-back{\n  --spw-art:url(\"assets/illustrations/samsung-dawn.webp\");\n  --spw-read:linear-gradient(90deg,#293d527d 0%,#35495255 36%,#594e6932 65%,#49425d4d 100%);\n  --spw-ground:linear-gradient(0deg,#172d3678,transparent 26%);\n  --spw-air:linear-gradient(180deg,#8996bd1d,transparent 58%);\n}\n.spw[data-light=dusk]:not([data-light=night]) .spw-back{\n  --spw-art:url(\"assets/illustrations/samsung-dusk.webp\");\n  --spw-read:linear-gradient(90deg,#2c2e4b75 0%,#362d4d50 47%,#42335338 100%);\n  --spw-ground:linear-gradient(0deg,#14193288,transparent 31%);\n  --spw-air:linear-gradient(180deg,#373d711a,transparent 56%);\n}\n.spw[data-light=dawn]:not([data-light=night])[data-sky=rain] .spw-back,.spw[data-light=dusk]:not([data-light=night])[data-sky=rain] .spw-back{\n  --spw-air:linear-gradient(180deg,#58677b65,#7b819c51 70%,#4b627c35 84%,transparent);\n}\n.spw[data-light=dawn]:not([data-light=night])[data-sky=fog] .spw-back,.spw[data-light=dusk]:not([data-light=night])[data-sky=fog] .spw-back{\n  --spw-air:linear-gradient(180deg,#8798af9b,#a7acbb7d 72%,#9caab06e 86%,transparent);\n}\n.spw[data-light=dawn]:not([data-light=night]) .spw-hourly,.spw[data-light=dawn]:not([data-light=night]) .spw-today{background:#384d5adf}\n.spw[data-light=dusk]:not([data-light=night]) .spw-hourly,.spw[data-light=dusk]:not([data-light=night]) .spw-today{background:#354460e8}\n.spw[data-light=dawn]:not([data-light=night]) .spw-sheet .spw-hourly,.spw[data-light=dusk]:not([data-light=night]) .spw-sheet .spw-hourly{background:none}\n@media(max-width:680px) and (orientation:portrait){\n  .spw-preview[data-light=dawn] .spw-back{--spw-ground:linear-gradient(0deg,#49616b,#49616bec 6%,transparent 23%)}\n  .spw-preview[data-light=dusk] .spw-back{--spw-ground:linear-gradient(0deg,#343d58,#343d58ed 6%,transparent 23%)}\n}\n";
   "use strict";
   var esc=SP.ui.esc, id=0;
@@ -543,24 +544,45 @@ function samsungWeather(SP, CSS) {
     return day?"day":"night";
   }
 
+  function paintPanelLight(light){
+    if(document.documentElement.getAttribute("data-sp-light")!==light)
+      document.documentElement.setAttribute("data-sp-light",light);
+  }
+
+  function paintClockFallback(){
+    var now=new Date(), hour=now.getHours();
+    paintPanelLight(hour<6||hour>=21?"night":hour<8?"dawn":hour<19?"day":"dusk");
+  }
+
   function trackLight(root){
-    if(root._lightTimer)return;
-    var screen=root.closest(".screen");
-    function refresh(){
-      if(root._weather&&(!screen||screen.classList.contains("active"))&&!document.hidden)
-        paintScene(root,root._weather);
+    if(panelStage&&panelStage.contains(root)){
+      panelSolarRoot=root;
+      return;
     }
+    if(root._lightTimer)return;
     root._lightTimer=window.setInterval(function(){
       if(!root.isConnected){window.clearInterval(root._lightTimer);root._lightTimer=0;return;}
-      refresh();
+      if(root._weather&&!document.hidden)paintScene(root,root._weather);
     },15000);
-    if(screen&&window.MutationObserver)new MutationObserver(refresh).observe(screen,{attributes:true,attributeFilter:["class"]});
+  }
+
+  function refreshPanelLight(){
+    if(document.hidden)return;
+    if(panelSolarRoot&&panelSolarRoot._weather)paintScene(panelSolarRoot,panelSolarRoot._weather);
+    else paintClockFallback();
+  }
+
+  if(panelStage){
+    refreshPanelLight();
+    window.setInterval(refreshPanelLight,15000);
+    document.addEventListener("visibilitychange",refreshPanelLight);
   }
 
   function paintScene(root,d){
     var code=d.current.code, light=sceneLight(d,new Date());
     var sky=code===0?"clear":code===45||code===48?"fog":code>=51?"rain":code===3?"overcast":"cloud";
-    root.setAttribute("data-light",light);
+    if(panelStage&&panelStage.contains(root))paintPanelLight(light);
+    if(root.getAttribute("data-light")!==light)root.setAttribute("data-light",light);
     root.setAttribute("data-sky",sky);
     root.setAttribute("data-clouds",typeof code==="number"&&code>=1&&sky!=="fog"?"on":"off");
   }

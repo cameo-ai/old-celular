@@ -9,7 +9,7 @@
   var byId = {};
   var current = null;        // id de la pantalla visible
   var lastFetch = {};        // id -> timestamp ms del último intento
-  var carouselTimer = null;
+  var carouselTimer = null, carouselDue = 0, carouselRemaining = null;
   var carouselAnchor = null;  // última pantalla activa distinta de El Tiempo
   var shift = { x: 0, y: 0 };
 
@@ -17,7 +17,6 @@
   var LS_SETTINGS = "sp.settings.v1";
   var DEFAULTS = {
     mode: "carousel",            // manual | carousel | fixed
-    interval: 30,                // segundos por pantalla
     enabled: { weather: true, weatherforecast: true, clocktools: true, agenda: true, radio: true, music: true, photos: true, cloudmonitor: true, cloudtemps: true, cloudservices: true },
     fixed: "weather",
     night: { enabled: true, from: 23, to: 7, brightness: 10 },
@@ -35,6 +34,7 @@
         for (var k in saved) if (saved.hasOwnProperty(k)) s[k] = saved[k];
       }
     } catch (e) { /* ajustes corruptos: valores por defecto */ }
+    delete s.interval; // ajuste antiguo
     if (!s.networkMigrated) {s.enabled.netmonitor=true;s.enabled.netconnect=true;s.networkMigrated=true;}
     if (!s.phoneThermal) s.phoneThermal={warn:40,critical:45};
     if (!s.monitorQuiet) s.monitorQuiet = {enabled:true,from:22,to:10};
@@ -362,6 +362,7 @@
     // forzar reflow para que la transición se aplique
     void el.offsetWidth;
     el.className = "screen active";
+    restartCarousel();
   }
 
   function step(delta) {
@@ -388,14 +389,51 @@
     show(others[(index + 1) % others.length].id, 1);
   }
 
-  function restartCarousel() {
-    if (carouselTimer) clearInterval(carouselTimer);
-    carouselTimer = null;
-    if (S.mode === "carousel" && activeList().length > 1) {
-      carouselTimer = setInterval(function () {
-        if (!settingsOpen() && !oneOpen() && !blackoutOn && (!noticePanel || noticePanel.style.display === "none")) stepCarousel();
-      }, S.interval * 1000);
+  function screenSeconds(id) { return id === "weather" ? 15 : 10; }
+
+  function carouselPaused() {
+    return document.hidden || settingsOpen() || oneOpen() || blackoutOn ||
+      (noticePanel && noticePanel.style.display !== "none");
+  }
+
+  function syncCarouselTimer() {
+    if (carouselRemaining === null) return;
+    if (carouselPaused()) {
+      if (carouselTimer !== null) {
+        clearTimeout(carouselTimer);
+        carouselTimer = null;
+        carouselRemaining = Math.max(0, carouselDue - performance.now());
+      }
+      return;
     }
+    if (carouselTimer !== null) return;
+    carouselDue = performance.now() + carouselRemaining;
+    carouselTimer = setTimeout(function () {
+      carouselTimer = null;
+      carouselRemaining = 0;
+      if (!carouselPaused()) stepCarousel();
+    }, carouselRemaining);
+  }
+
+  function restartCarousel() {
+    if (carouselTimer !== null) clearTimeout(carouselTimer);
+    carouselTimer = null;
+    carouselRemaining = null;
+    if (current && S.mode === "carousel" && activeList().length > 1) {
+      carouselRemaining = screenSeconds(current) * 1000;
+      syncCarouselTimer();
+    }
+  }
+
+  function watchCarouselPauses() {
+    if (window.MutationObserver) {
+      var observer = new MutationObserver(syncCarouselTimer);
+      [[document.getElementById("settings"), "class"], [oneBack, "hidden"],
+       [noticePanel, "style"], [document.getElementById("blackout"), "class"]].forEach(function (pair) {
+        if (pair[0]) observer.observe(pair[0], {attributes:true, attributeFilter:[pair[1]]});
+      });
+    }
+    document.addEventListener("visibilitychange", syncCarouselTimer);
   }
 
   function applyMode() {
@@ -407,7 +445,8 @@
     } else {
       refreshChrome(byId[current]);
     }
-    restartCarousel();
+    if (carouselRemaining === null || S.mode !== "carousel" || activeList().length < 2) restartCarousel();
+    else syncCarouselTimer();
   }
 
   /* ---------- Selector de pantallas One UI ---------- */
@@ -451,7 +490,7 @@
       var t=e.target;
       while(t&&t!==el){
         var k=t.getAttribute&&t.getAttribute("data-one-screen");
-        if(k&&byId[k]){oneClose(false);show(k,1);restartCarousel();bar.focus();return;}
+        if(k&&byId[k]){oneClose(false);show(k,1);bar.focus();return;}
         if(t.getAttribute&&t.getAttribute("data-one-close")){oneClose();return;}
         t=t.parentNode;
       }
@@ -487,14 +526,13 @@
       if (Date.now() - st < 800 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         if (S.mode === "fixed") return;
         step(dx < 0 ? 1 : -1);
-        restartCarousel();
       }
     });
     // Escritorio / pruebas: flechas del teclado y clic en "Ajustes"
     document.addEventListener("keydown", function (e) {
       if(editable(e.target) || oneOpen()) return;
-      if (e.keyCode === 39) { step(1); restartCarousel(); }
-      if (e.keyCode === 37) { step(-1); restartCarousel(); }
+      if (e.keyCode === 39) { step(1); }
+      if (e.keyCode === 37) { step(-1); }
       if (e.keyCode === 83) { settingsOpen() ? closeSettings() : openSettings(); }
     });
     document.addEventListener("click", function (e) {
@@ -546,7 +584,9 @@
     var root = document.getElementById("settings");
     var list = activeList();
     var interleave = S.mode === "carousel" && carouselUsesWeather(list);
-    var cycle = (interleave ? (list.length - 1) * 2 : list.length) * S.interval;
+    var cycle = interleave ? (list.length - 1) * (screenSeconds("weather") + screenSeconds("")) :
+      list.reduce(function (seconds, item) { return seconds + screenSeconds(item.id); }, 0);
+    var carouselRunning = S.mode === "carousel" && list.length > 1;
     var seg = function (key, opts) {
       return '<div class="seg">' + opts.map(function (o) {
         return '<a data-set="' + key + '" data-val="' + o[0] + '"' + (String(S[key]) === String(o[0]) ? ' class="on"' : "") + ">" + o[1] + "</a>";
@@ -566,9 +606,9 @@
       '<div class="set-cols"><div class="set-col a">' +
         '<div class="set-block"><div class="lbl">Modo de visualización</div>' + seg("mode", [["manual", "Manual"], ["carousel", "Carrusel"], ["fixed", "Fijo"]]) +
           '<div class="hint">' + (S.mode === "fixed" ? "Pulsa una pantalla de la lista para fijarla (borde amarillo)." : S.mode === "manual" ? "Desliza a izquierda o derecha para cambiar de pantalla." : interleave ? "El Tiempo se intercala entre las pantallas activas." : "Rotación automática entre las pantallas activas.") + "</div></div>" +
-        '<div class="set-block"><div class="lbl">Tiempo de permanencia por pantalla</div>' + seg("interval", [[15, "15 s"], [30, "30 s"], [60, "1 min"], [300, "5 min"]]) + "</div>" +
+        '<div class="set-block"><div class="lbl">Tiempo en el carrusel</div><div class="hint">El tiempo: <b>15 s</b> · Otras pantallas: <b>10 s</b></div></div>' +
         '<div class="set-block"><div class="lbl">Resumen</div><div class="set-summary">Pantallas seleccionadas: <b>' + list.length + " de " + screens.length +
-          "</b><br>Duración del ciclo completo: <b>" + fmtCycle(cycle) + "</b></div></div>" +
+          "</b><br>Duración del ciclo completo: <b>" + (carouselRunning ? fmtCycle(cycle) : "Sin rotación") + "</b></div></div>" +
         '<div class="set-block"><div class="lbl">Brillo nocturno</div>' +
           '<a class="chk' + (S.night.enabled ? " on" : "") + '" data-flag="night.enabled"><i></i>Reducir brillo por la noche</a>' +
           stepper("night.from", "Desde las", 0, 23, ":00") + stepper("night.to", "Hasta las", 0, 23, ":00") + stepper("night.brightness", "Brillo", 1, 100, " %") + "</div>" +
@@ -599,7 +639,7 @@
       if (a.getAttribute("data-close")) { closeSettings(); return; }
       if (a.getAttribute("data-native-setup")) { SP.api.native().openSetup(); return; }
       var k = a.getAttribute("data-set");
-      if (k) { var v = a.getAttribute("data-val"); S[k] = k === "interval" ? parseInt(v, 10) : v; }
+      if (k) { var v = a.getAttribute("data-val"); S[k] = v; }
       var t = a.getAttribute("data-toggle");
       if (t) {
         if (S.mode === "fixed") { S.fixed = t; S.enabled[t] = true; }
@@ -989,6 +1029,7 @@
     installNotices();
     installTools();
     installOneMenu();
+    watchCarouselPauses();
     window.addEventListener("resize", fit);
     fit();
     readBattery();

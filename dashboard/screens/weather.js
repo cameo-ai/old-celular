@@ -366,6 +366,13 @@ function samsungWeather(SP, CSS) {
       {id:"tablet",src:"assets/illustrations/smartpanel-tablet-regreso.webp",pose:"assets/illustrations/smartpanel-tablet-fijo.webp"}
     ];
     var active=false,selected=null,img=null,url=null,end=null,serial=0,bodies={},pending={};
+    var characterKey="sp.weather.lastCharacter",lastShown=null;
+    try {lastShown=localStorage.getItem(characterKey);} catch(e){/* Some browser modes disallow storage. */}
+    function rememberCharacter(entry){
+      lastShown=entry.id;
+      root.setAttribute("data-personaje",entry.id);
+      try {localStorage.setItem(characterKey,lastShown);} catch(e){/* In-memory rotation still works. */}
+    }
 
     function stopMotion(){
       serial++;clearTimeout(end);
@@ -374,12 +381,13 @@ function samsungWeather(SP, CSS) {
       if(url){URL.revokeObjectURL(url);url=null;}
     }
     function selectCharacter(){
-      var choices=cast.filter(function(c){return !selected||c!==selected;});
+      var choices=cast.filter(function(c){return c.id!==lastShown;});
+      if(!choices.length)choices=cast;
       return choices[Math.floor(Math.random()*choices.length)];
     }
     function showPose(entry,ticket){
       if(parked.getAttribute("src")===entry.pose&&parked.complete&&parked.naturalWidth){
-        root.setAttribute("data-personaje",entry.id);return Promise.resolve(true);
+        rememberCharacter(entry);return Promise.resolve(true);
       }
       return new Promise(function(resolve){
         var next=new Image();
@@ -389,7 +397,7 @@ function samsungWeather(SP, CSS) {
           // previous character remains visible instead of leaving an empty scene.
           next.className=parked.className;next.alt="";
           parked.parentNode.replaceChild(next,parked);parked=next;
-          root.setAttribute("data-personaje",entry.id);resolve(true);
+          rememberCharacter(entry);resolve(true);
         };
         next.onerror=function(){resolve(false);};
         next.src=entry.pose;

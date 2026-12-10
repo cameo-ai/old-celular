@@ -12,8 +12,7 @@
         '<div class="panel p-wide"><h2>Métricas del sistema</h2><div class="wide-cols js-misc"></div></div>' +
       "</div>" +
       '<div class="col-r">' +
-        '<div class="panel p-table"><h2>Estado de Servicios</h2><div class="js-svc" style="max-height:190px;overflow:auto;touch-action:pan-y"></div></div>' +
-        '<div class="panel p-diag glow"><h2>Temperaturas</h2><div class="js-temps"></div></div>' +
+        '<div class="panel p-diag glow" style="height:100%;grid-row:1 / -1"><h2>Temperaturas</h2><div class="js-temps"></div></div>' +
       "</div>";
     return ui.shell({
       title: "CloudMonitor Pro",
@@ -61,7 +60,7 @@
     ui.set(el, ".js-selector", ui.esc(d.hostname));
     ui.set(el, ".js-badge", tmax != null ? ui.num(tmax) + "<small>°C</small>" : ui.num(d.cpu.percent) + "<small>% CPU</small>");
     ui.set(el, ".js-big", svcs.length ? up + " / " + svcs.length : ui.num(d.cpu.percent) + "<small>%</small>");
-    var allOk = down === 0;
+    var allOk = svcs.length > 0 && up === svcs.length;
     ui.set(el, ".js-status", allOk ? 'Estado: <span class="c-ok">Operativo</span>' : 'Estado: <span class="c-warn">' + down + (down === 1 ? " servicio caído" : " servicios caídos") + "</span>");
     ui.set(el, ".js-details",
       "<div>Equipo: " + ui.esc(d.hostname) + " (" + ui.esc(d.arch) + ")</div>" +
@@ -106,6 +105,16 @@
     }).join("") : '<p class="c-dim" style="margin-top:12px">Este equipo no expone sensores de temperatura.</p>');
   }
 
+  function servicesRender() {
+    return '<style>#screen-cloudservices .svc-page{padding:28px 32px 70px;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}#screen-cloudservices .svc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;flex:1;min-height:0}#screen-cloudservices .svc-group{background:#203141;border:1px solid #34495b;border-radius:14px;padding:12px 14px;overflow:auto}#screen-cloudservices .svc-line{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;line-height:25px}#screen-cloudservices .svc-line span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#screen-cloudservices .svc-group h3{font-size:18px;margin:0 0 8px;color:#a8cce8}</style><div class="svc-page"><div style="display:flex;align-items:center;justify-content:space-between"><h1 style="font-size:32px;margin:0">Servicios · Orange Pi</h1><div class="svc-summary" style="font-size:23px">Consultando…</div></div><div class="svc-grid"></div></div>';
+  }
+  function servicesUpdate(el,d) {
+    var list=d.services||[], active=list.filter(function(s){return s.state==="active";}).length, failed=list.filter(function(s){return s.state==="failed";}).length, stopped=list.filter(function(s){return s.state==="inactive";}).length;
+    ui.set(el,".svc-summary",'<span class="c-ok">'+active+' activos</span> · '+stopped+' detenidos · '+failed+' errores · '+(list.length-active-failed-stopped)+' otros');
+    var groups=["Web / BD","Seguridad","Red","Almacenamiento","IA","Docker","Comunicaciones","Aplicaciones"];
+    ui.set(el,".svc-grid",groups.map(function(g){return '<div class="svc-group"><h3>'+ui.esc(g)+'</h3>'+list.filter(function(s){return group(s.name)===g;}).map(function(s){return '<div class="svc-line"><span>'+ui.esc(s.name.replace(/^snap.nextcloud\\./,"Nextcloud ").replace("crowdsec-firewall-bouncer","CrowdSec firewall"))+'</span>'+stateCell(s.state)+'</div>';}).join("")+'</div>';}).join(""));
+  }
+  SP.registerScreen({id:"cloudservices",name:"Servicios Orange Pi",accent:"#4fd6e6",endpoint:"system",refreshMs:5000,render:servicesRender,update:servicesUpdate});
   SP.registerScreen({
     id: "cloudmonitor", name: "CloudMonitor Pro", accent: "#4fd6e6",
     endpoint: "system", refreshMs: 5000,

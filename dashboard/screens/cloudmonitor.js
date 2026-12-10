@@ -4,7 +4,7 @@
   var ui = SP.ui, I = SP.icons;
 
   function render() {
-    var grid =
+    var grid = '<style>#screen-cloudmonitor .row-card .ico,#screen-cloudmonitor .row-card .ico svg{width:40px;height:40px}#screen-cloudmonitor .row-card .t1{font-size:18px}#screen-cloudmonitor .row-card .t2{font-size:14px}#screen-cloudmonitor .temp-row{font-size:19px;margin-top:24px}#screen-cloudmonitor .temp-row .n{width:170px}#screen-cloudmonitor .temp-row .bar{height:12px}#screen-cloudmonitor .temp-row .v{width:85px}#screen-cloudmonitor .p-diag h2{font-size:25px}#screen-cloudmonitor .p-diag{padding:24px}</style>' +
       '<div class="col-l">' +
         '<div class="panel p-list"><h2>Recursos del servidor</h2><div class="js-res"></div></div>' +
         '<div class="panel p-a"><h2>Uso de CPU</h2><div class="js-cpu"></div></div>' +
@@ -12,7 +12,7 @@
         '<div class="panel p-wide"><h2>Métricas del sistema</h2><div class="wide-cols js-misc"></div></div>' +
       "</div>" +
       '<div class="col-r">' +
-        '<div class="panel p-diag glow" style="height:100%;grid-row:1 / -1"><h2>Temperaturas</h2><div class="js-temps"></div></div>' +
+        '<div class="panel p-diag glow" style="top:0;bottom:70px;height:auto"><h2>Temperaturas</h2><div class="js-temps"></div></div>' +
       "</div>";
     return ui.shell({
       title: "CloudMonitor Pro",

@@ -313,6 +313,7 @@ function naturalIcon(code,day){
 
 /* SmartPanel: tema nocturno para Tiempo actual. No cambia la API. */
 function samsungWeather(SP, CSS) {
+  CSS += "\n/* Daylight uses its own art instead of brightening the night (and its stars). */\n.spw[data-light]:not([data-light=night]){\n  --soft:#e7f2f8;--rule:#eff9ff47;--glass:#254851db;background:#325c6b;\n}\n.spw[data-light]:not([data-light=night]) .spw-back{\n  --spw-art:url(\"assets/illustrations/samsung-day.webp\");--spw-scene-position:center 79%;\n  --spw-air:linear-gradient(180deg,#ccdfeb1c 0%,transparent 66%);\n  --spw-read:linear-gradient(90deg,#19384b70 0%,#28495e61 36%,#23475832 64%,#294f6940 100%);\n  --spw-ground:linear-gradient(0deg,#1a333d6b,transparent 27%);\n  background-image:var(--spw-read),var(--spw-ground),var(--spw-air),var(--spw-art);\n  background-size:cover;background-position:center,center,center,var(--spw-scene-position);\n}\n.spw[data-light]:not([data-light=night]) .spw-hero{text-shadow:0 1px 5px #142c3c8c}\n.spw[data-light]:not([data-light=night]) .spw-hourly{background:linear-gradient(170deg,#294a5cd9,#254957ea)}\n.spw[data-light]:not([data-light=night]) .spw-sheet .spw-hourly{background:none}\n.spw[data-light]:not([data-light=night]) .spw-today{background:#294b54df}\n.spw[data-light]:not([data-light=night]) .spw-dialog{background:#224454}\n.spw[data-light]:not([data-light=night]) .spw-btn{background:#22445ac9}\n.spw[data-light]:not([data-light=night]) .spw-rain em{color:#c6deeb}\n.spw[data-light]:not([data-light=night]) .spw-back::before{\n  -webkit-mask-image:linear-gradient(#0009 0%,#0007 15%,transparent 42%);\n  mask-image:linear-gradient(#0009 0%,#0007 15%,transparent 42%);\n}\n.spw[data-light]:not([data-light=night]) .spw-back::after{\n  background:repeating-linear-gradient(177deg,transparent 0 5px,#effaff4d 6px,transparent 8px 12px);\n}\n.spw[data-light]:not([data-light=night])[data-sky=clear] .spw-back{\n  --spw-air:linear-gradient(180deg,#73b6e5f0 0%,#8fc6eaf0 14%,#abd4eb93 42%,#c2dce823 64%,transparent 73%);\n}\n.spw[data-light]:not([data-light=night])[data-sky=rain] .spw-back{\n  --spw-air:linear-gradient(180deg,#5e788b59,#abbcc857 61%,#a6bac82e 77%,transparent);\n}\n.spw[data-light]:not([data-light=night])[data-sky=fog] .spw-back{\n  --spw-air:linear-gradient(180deg,#9db4c0c9,#c2d1d5ad 69%,#d9e2de7a 83%,transparent 96%);\n}\n.spw[data-light=dawn]:not([data-sky=rain]):not([data-sky=fog]) .spw-back{\n  --spw-air:radial-gradient(ellipse at 57% 73%,#f5c996bd 0%,#edaf8b8f 16%,#b8b1bd5e 38%,#6e8eae28 66%,transparent 82%);\n}\n.spw[data-light=dusk]:not([data-sky=rain]):not([data-sky=fog]) .spw-back{\n  --spw-air:radial-gradient(ellipse at 61% 68%,#f2b48ba6 0%,#cc819691 25%,#6e779d76 54%,#3753748f 85%);\n}\n@media(max-width:680px) and (orientation:portrait){\n  .spw-preview[data-light]:not([data-light=night]) .spw-back{\n    --spw-ground:linear-gradient(0deg,#325c6b 0%,#325c6bee 5%,transparent 23%);\n    --spw-scene-position:64% top;\n    background-size:100% 425px,100% 425px,100% 425px,auto 425px;\n    background-position:center top,center top,center top,var(--spw-scene-position);\n  }\n}\n";
   "use strict";
   var esc=SP.ui.esc, id=0;
   var icon={
@@ -503,10 +504,56 @@ function samsungWeather(SP, CSS) {
     refresh();
   }
 
+  function solarMinutes(s){
+    var m=/^(\d{2}):(\d{2})$/.exec(s||"");
+    if(!m||+m[1]>23||+m[2]>59)return null;
+    return +m[1]*60 + +m[2];
+  }
+
+  function sceneLight(d,now){
+    var c=d.current||{}, today=d.today||{}, day=c.is_day===true||c.is_day===1||c.is_day==="1";
+    var t=null, localDate="", solarDay=today;
+    if(d.timezone&&typeof Intl!=="undefined"){
+      try{
+        var parts=new Intl.DateTimeFormat("en-GB",{
+          timeZone:d.timezone,year:"numeric",month:"2-digit",day:"2-digit",
+          hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+        }).formatToParts(now), fields={};
+        parts.forEach(function(x){fields[x.type]=x.value;});
+        localDate=fields.year+"-"+fields.month+"-"+fields.day;
+        var list=[today].concat(d.daily||[]);
+        for(var i=0;i<list.length;i++)if(list[i]&&list[i].date===localDate){
+          solarDay=list[i];t=solarMinutes(fields.hour+":"+fields.minute);break;
+        }
+      }catch(e){ /* Older WebViews may not support named-zone formatting. */ }
+    }
+    if(t===null){
+      var seen=d.observed_at||"";
+      if(seen&&today.date===seen.slice(0,10)){
+        solarDay=today;t=solarMinutes(seen.slice(11,16));
+      }
+    }
+    var rise=solarMinutes(solarDay.sunrise),set=solarMinutes(solarDay.sunset);
+    if(t!==null&&rise!==null&&set!==null&&rise<set){
+      if(t>=rise-14&&t<rise+63)return "dawn";
+      if(t>=set-48&&t<set+14)return "dusk";
+      return t>=rise&&t<set?"day":"night";
+    }
+    return day?"day":"night";
+  }
+
+  function paintScene(root,d){
+    var code=d.current.code, light=sceneLight(d,new Date());
+    var sky=code===0?"clear":code===45||code===48?"fog":code>=51?"rain":code===3?"overcast":"cloud";
+    root.setAttribute("data-light",light);
+    root.setAttribute("data-sky",sky);
+    root.setAttribute("data-clouds",typeof code==="number"&&code>=1&&sky!=="fog"?"on":"off");
+  }
+
   function update(el,d){
     var root=el.querySelector(".spw");if(!root||!d||!d.current)return;
     var c=d.current,t=d.today||{},out=[];
-    root._weather=d;bind(root);root.setAttribute("data-forecast","");mountWalk(root);root.setAttribute("data-clouds",typeof c.code==="number"&&c.code>=1&&c.code!==45&&c.code!==48?"on":"off");root.querySelector('[data-w="forecast"]').disabled=!(d.hourly&&d.hourly.length);root.classList.toggle("day",c.is_day===true||c.is_day===1);
+    root._weather=d;bind(root);root.setAttribute("data-forecast","");mountWalk(root);paintScene(root,d);root.querySelector('[data-w="forecast"]').disabled=!(d.hourly&&d.hourly.length);
     put(root,".spw-city",esc((d.place||"").split(",")[0]||"Tiempo actual"));
     put(root,".spw-now",deg(c.temp));put(root,".spw-cond",esc(c.desc||""));
     put(root,".spw-detail","↑ "+deg(c.max)+" / ↓ "+deg(c.min)+"<br>Sensación térmica "+deg(c.feels_like));

@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import date
+import json
 import logging
+import re
 import time
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from collectors import system, weather
 from config import settings
@@ -49,3 +52,46 @@ async def get_system():
     data = await asyncio.to_thread(system.collect, settings.services)
     ts = cache.set("system", data)
     return envelope(data, ts)
+
+@router.get("/agenda/google")
+def get_google_agenda():
+    """Private read-only copy, outside all static file roots."""
+    path = settings.db_path.with_name("google-calendar.json")
+    try:
+        with path.open("rb") as snapshot:
+            raw = snapshot.read(262145)
+        if len(raw) > 262144:
+            raise ValueError("snapshot too large")
+        doc = json.loads(raw)
+        if not isinstance(doc, dict) or doc.get("version") != 1:
+            raise ValueError("invalid snapshot")
+        first = date.fromisoformat(doc["from"])
+        stop = date.fromisoformat(doc["until"])
+        captured = date.fromisoformat(doc["captured"])
+        days = doc["days"]
+        if not (0 < (stop - first).days <= 62) or not isinstance(days, dict) or len(days) > 62:
+            raise ValueError("invalid date range")
+        clean = {}
+        total = 0
+        for key, events in days.items():
+            day = date.fromisoformat(key)
+            if key != day.isoformat() or not first <= day < stop or not isinstance(events, list):
+                raise ValueError("invalid event day")
+            total += len(events)
+            if total > 600:
+                raise ValueError("too many events")
+            clean[key] = []
+            for event in events:
+                title, at = event["title"], event.get("at")
+                if not isinstance(title, str) or not title.strip() or len(title) > 300:
+                    raise ValueError("invalid event title")
+                if at is not None and (not isinstance(at, str) or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", at)):
+                    raise ValueError("invalid event time")
+                clean[key].append({"title": title, "at": at})
+    except FileNotFoundError:
+        return {"configured": False, "days": {}}
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        log.warning("No se pudo leer la copia privada de Google Calendar")
+        raise HTTPException(503, "Copia de Google Calendar no disponible") from None
+    return {"configured": True, "from": first.isoformat(), "until": stop.isoformat(),
+            "captured": captured.isoformat(), "days": clean}

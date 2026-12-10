@@ -74,5 +74,5 @@
     });
   }
 
-  SP.api = { get: get, token: token, native: native, ping: function () { return request("api/ping", 3500); } };
+  SP.api = { get: get, token: token, native: native, ping: function () { return request("api/ping", 3500); }, googleAgenda: function () { return request("api/agenda/google", 5000); } };
 })(window.SP = window.SP || {});

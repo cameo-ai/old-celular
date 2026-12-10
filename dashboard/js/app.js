@@ -34,6 +34,7 @@
         for (var k in saved) if (saved.hasOwnProperty(k)) s[k] = saved[k];
       }
     } catch (e) { /* ajustes corruptos: valores por defecto */ }
+    if (!s.phoneThermal) s.phoneThermal={warn:40,critical:45};
     if (!s.monitorQuiet) s.monitorQuiet = {enabled:true,from:22,to:10};
     if (typeof s.enabled.cloudservices === "undefined") s.enabled.cloudservices = !!s.enabled.cloudmonitor;
     if (typeof s.enabled.weatherforecast === "undefined") s.enabled.weatherforecast = !!s.enabled.weather;
@@ -444,6 +445,7 @@
           '<a class="chk' + (S.off.enabled ? " on" : "") + '" data-flag="off.enabled"><i></i>Pantalla en negro en este horario (toca para despertar)</a>' +
           stepper("off.from", "Desde las", 0, 23, ":00") + stepper("off.to", "Hasta las", 0, 23, ":00") + "</div>" +
         '<div class="set-block"><a class="chk' + (S.pixelShift ? " on" : "") + '" data-flag="pixelShift"><i></i>Protección contra imágenes estáticas (desplazamiento de píxeles)</a></div>' +
+        '<div class="set-block"><div class="lbl">Temperatura del celular</div>' + stepper("phoneThermal.warn","Advertencia",30,44," °C") + stepper("phoneThermal.critical","Crítico",41,50," °C") + '</div>' +
         '<div class="set-block"><div class="lbl">Silencio de monitorización</div><a class="chk' + (S.monitorQuiet.enabled ? " on" : "") + '" data-flag="monitorQuiet.enabled"><i></i>Silenciar alertas del servidor</a>' + stepper("monitorQuiet.from","Desde",0,23,":00") + stepper("monitorQuiet.to","Hasta",0,23,":00") + '</div>' +
         '<div class="set-block"><div class="lbl">Sonidos y alarmas</div>' + soundSettings() + '</div>' +
         '<div class="hint">' + (nat ? "App Android conectada · " + ui.esc(nat.getServerUrl ? nat.getServerUrl() : "") + (nat.openSetup ? ' · <a data-native-setup="1" style="color:var(--cyan)">Cambiar servidor / código</a>' : "") : "Modo navegador: el brillo se simula atenuando la imagen.") + "</div>" +
@@ -477,7 +479,8 @@
         var q = st.split("."), min = +a.getAttribute("data-min"), max = +a.getAttribute("data-max"), d = +a.getAttribute("data-d");
         var stepSize = q[1] === "brightness" ? 5 : 1;
         var nv = S[q[0]][q[1]] + d * stepSize;
-        if (q[1] === "brightness") nv = Math.max(min, Math.min(max, nv));
+        if (q[0] === "phoneThermal") { nv=Math.max(min,Math.min(max,nv)); if(q[1]==="warn")nv=Math.min(nv,S.phoneThermal.critical-1);else nv=Math.max(nv,S.phoneThermal.warn+1); }
+        else if (q[1] === "brightness") nv = Math.max(min, Math.min(max, nv));
         else nv = (nv + 24) % 24;
         S[q[0]][q[1]] = nv;
       }
@@ -511,16 +514,20 @@
 
   /* ---------- Estado del teléfono (batería y temperatura) ---------- */
   var battery = null;
+  var phoneLevel=0;
   function readBattery() {
     var nat = SP.api.native();
     if (nat && nat.getBattery) { try { battery = JSON.parse(nat.getBattery()); } catch (e) { battery = null; } }
+    if(!battery || typeof battery.temp!=="number" || !isFinite(battery.temp) || battery.temp<=0)return;
+    var level=battery.temp>=S.phoneThermal.critical?2:battery.temp>=S.phoneThermal.warn?1:0;
+    if(level!==phoneLevel){phoneLevel=level;recordNotice("phone:thermal:"+level,"Batería del celular: "+battery.temp+" °C · "+(level===2?"CRÍTICO: revisar cargador y ventilación":level===1?"Advertencia":"Normalizada"),"monitor");if(level===2&&!monitorSilent())monitorSound();}
   }
   function deviceStatus() {
     if (!battery) return "";
-    var hot = battery.temp >= 45;
+    var hot = battery.temp >= S.phoneThermal.critical;
     var html = SP.icons.battery + '<span' + (battery.level <= 20 ? ' class="c-warn"' : "") + ">" + battery.level + "%" + (battery.charging ? " ⚡" : "") + "</span>";
-    if (battery.temp) html += '<span style="margin-left:8px"' + (hot ? ' class="c-err"' : "") + ">" + Math.round(battery.temp) + "°C</span>";
-    if (hot) toast("El teléfono está a " + Math.round(battery.temp) + " °C. Comprueba la ventilación y el cargador.");
+    if (battery.temp) html += '<span style="margin-left:8px"' + (hot ? ' class="c-err"' : battery.temp >= S.phoneThermal.warn ? ' class="c-warn"' : "") + ">" + Math.round(battery.temp) + "°C</span>";
+
     return html;
   }
 

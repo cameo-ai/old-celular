@@ -355,7 +355,7 @@ function samsungWeather(SP, CSS) {
   }
   function render(){
     var heading="spw-title-"+(++id);
-    var walker="<svg class=\"spw-walk-figure\" viewBox=\"0 0 110 250\" aria-hidden=\"true\"> <defs> <linearGradient id=\"JACKET-ID\" x1=\"0%\" x2=\"95%\" y2=\"100%\"><stop stop-color=\"#78a7d4\"/><stop offset=\".25\" stop-color=\"#315785\"/><stop offset=\".60\" stop-color=\"#132d58\"/><stop offset=\"1\" stop-color=\"#07172e\"/></linearGradient> <linearGradient id=\"DENIM-ID\" x1=\"0%\" x2=\"100%\"><stop stop-color=\"#416bad\"/><stop offset=\".38\" stop-color=\"#203d75\"/><stop offset=\"1\" stop-color=\"#10213c\"/></linearGradient> <linearGradient id=\"SKIN-ID\" x1=\"0%\" x2=\"100%\"><stop stop-color=\"#dda092\"/><stop offset=\".56\" stop-color=\"#91615e\"/><stop offset=\"1\" stop-color=\"#4e3441\"/></linearGradient> <linearGradient id=\"CAP-ID\" x1=\"0%\" y1=\"5%\" x2=\"60%\" y2=\"100%\"><stop stop-color=\"#9cbdec\"/><stop offset=\".22\" stop-color=\"#345887\"/><stop offset=\".8\" stop-color=\"#131c37\"/></linearGradient> <radialGradient id=\"SHADOW-ID\"><stop stop-color=\"#031428\" stop-opacity=\".74\"/><stop offset=\"1\" stop-color=\"#031428\" stop-opacity=\"0\"/></radialGradient> </defs> <ellipse cx=\"55\" cy=\"241\" rx=\"38\" ry=\"7\" fill=\"url(#SHADOW-ID)\"/> <g class=\"spw-walk-bob\"> <g class=\"spw-walk-arm spw-walk-arm-far\"> <path d=\"M57 64 Q67 62 75 74 L86 110 Q88 120 82 128L70 151l-13-5 10-29-13-27Z\" fill=\"#0c2147\"/> <path d=\"M57 147q8-2 13 4l-3 11q-4 4-10-2l-2-6Z\" fill=\"#805758\"/> </g> <g class=\"spw-walk-leg spw-walk-leg-far\"> <path d=\"M52 119q13-9 26 2l-3 41-6 20H54l-2-10-3-44Z\" fill=\"#142a55\"/> <g class=\"spw-walk-knee\"> <path d=\"M54 171h17l-4 56-13 1-2-17Z\" fill=\"#112345\"/> <g class=\"spw-walk-foot\"><path d=\"m54 224 12 1 4 6 10 4q5 4 0 6H54q-5-6 0-17Z\" fill=\"#142236\"/> <path d=\"m54 239 26 1\" stroke=\"#566e8f\" stroke-width=\"2\"/></g> </g> </g> <g class=\"spw-walk-leg spw-walk-leg-near\"> <path d=\"m44 116 27 3-1 29-8 31-16 3-3-5q3-19-3-46Z\" fill=\"url(#DENIM-ID)\"/> <path d=\"M44 132q7 23 4 39\" fill=\"none\" stroke=\"#5279ad\" stroke-opacity=\".64\" stroke-width=\"1.8\"/> <g class=\"spw-walk-knee\"> <path d=\"m46 172 17 1 2 14-5 39-15 2-2-13Z\" fill=\"url(#DENIM-ID)\"/> <path d=\"m46 182 2 34\" fill=\"none\" stroke=\"#5f87bb\" stroke-opacity=\".55\" stroke-width=\"1.6\"/> <g class=\"spw-walk-foot\"><path d=\"m45 224 14 1 7 6 11 3q5 4 0 7l-33-1q-3-5 1-16Z\" fill=\"#233653\"/> <path d=\"M44 239q16 1 33 1\" fill=\"none\" stroke=\"#94aac2\" stroke-width=\"2.2\"/></g> </g> </g> <path d=\"M62 40q1 11 8 14l-1 10-19-4 4-18Z\" fill=\"url(#SKIN-ID)\"/> <path d=\"M47 30q5-15 17-13 12 0 15 12l-1 5 5 6-5 2-1 7q-3 4-10 1l-8-4-9-7Z\" fill=\"url(#SKIN-ID)\"/> <path d=\"M50 28q4-10 17-10l6 5-13 8-1 11-5-1-5-8Z\" fill=\"#171e34\"/> <path d=\"M47 28Q44 14 56 10q14-5 22 8l4 5-10 7Q59 25 47 28Z\" fill=\"url(#CAP-ID)\"/> <path d=\"M72 28q7-7 15-5l8 4q-6 5-18 4Z\" fill=\"#233c60\"/> <path d=\"M49 19q9-10 22-6\" fill=\"none\" stroke=\"#b9d6ef\" stroke-width=\"1.2\" stroke-opacity=\".66\"/> <path d=\"M42 61q7-8 16-9l9 4q10 5 13 19l-2 56q-12 12-41 4l2-35q-5-19 3-39Z\" fill=\"url(#JACKET-ID)\"/> <path d=\"M48 57q9-5 16 0l8 13-7 1-9-12-7 5Z\" fill=\"#0c274a\"/> <path d=\"M46 63q-7 10-6 29l-1 42m2 0q14 6 28 0\" fill=\"none\" stroke=\"#8ec7f2\" stroke-opacity=\".62\" stroke-width=\"2\"/> <path d=\"M70 74q4 22 3 50m-21-9 14-4m-21 15 8 4\" fill=\"none\" stroke=\"#85b8dd\" stroke-opacity=\".35\" stroke-width=\"1.6\"/> <g class=\"spw-walk-arm spw-walk-arm-near\"> <path d=\"M49 67q14-5 16 11l-2 36 9 28-13 6-13-33-4-32q-2-11 7-16Z\" fill=\"url(#JACKET-ID)\"/> <path d=\"M49 71q-4 9-2 21l4 22 10 25\" fill=\"none\" stroke=\"#8dbce1\" stroke-opacity=\".70\" stroke-width=\"2.3\"/> <path d=\"m59 145 12-5 6 11-2 8q-4 3-8-2l-6-4Z\" fill=\"url(#SKIN-ID)\"/> </g> </g> </svg>".replace(/-ID/g,"-"+heading);
+    var walker="<svg class=\"spw-walk-figure\" viewBox=\"0 0 110 250\" aria-hidden=\"true\"> <defs> <linearGradient id=\"JACKET-ID\" x1=\"0%\" x2=\"95%\" y2=\"100%\"><stop stop-color=\"#78a7d4\"/><stop offset=\".25\" stop-color=\"#315785\"/><stop offset=\".60\" stop-color=\"#132d58\"/><stop offset=\"1\" stop-color=\"#07172e\"/></linearGradient> <linearGradient id=\"DENIM-ID\" x1=\"0%\" x2=\"100%\"><stop stop-color=\"#416bad\"/><stop offset=\".38\" stop-color=\"#203d75\"/><stop offset=\"1\" stop-color=\"#10213c\"/></linearGradient> <linearGradient id=\"SKIN-ID\" x1=\"0%\" x2=\"100%\"><stop stop-color=\"#dda092\"/><stop offset=\".56\" stop-color=\"#91615e\"/><stop offset=\"1\" stop-color=\"#4e3441\"/></linearGradient> <linearGradient id=\"CAP-ID\" x1=\"0%\" y1=\"5%\" x2=\"60%\" y2=\"100%\"><stop stop-color=\"#9cbdec\"/><stop offset=\".22\" stop-color=\"#345887\"/><stop offset=\".8\" stop-color=\"#131c37\"/></linearGradient> <radialGradient id=\"SHADOW-ID\"><stop stop-color=\"#031428\" stop-opacity=\".74\"/><stop offset=\"1\" stop-color=\"#031428\" stop-opacity=\"0\"/></radialGradient> </defs> <ellipse cx=\"55\" cy=\"241\" rx=\"38\" ry=\"7\" fill=\"url(#SHADOW-ID)\"/> <g class=\"spw-walk-bob\"> <g class=\"spw-walk-arm spw-walk-arm-far\"> <path d=\"M57 64Q67 62 75 74L86 110Q89 123 80 128L68 126Q64 124 66 114L54 90Z\" fill=\"#0c2147\"/> <g class=\"spw-walk-elbow-far\"><path d=\"M69 115Q80 112 84 122L70 151l-13-5 10-28Z\" fill=\"#0c2147\"/> <path d=\"M57 147q8-2 13 4l-3 11q-4 4-10-2l-2-6Z\" fill=\"#805758\"/></g></g> <g class=\"spw-walk-leg spw-walk-leg-far\"> <path d=\"M52 119q13-9 26 2l-3 41-6 20H54l-2-10-3-44Z\" fill=\"#243e6b\"/> <g class=\"spw-walk-knee\"> <path d=\"M54 171h17l-4 56-13 1-2-17Z\" fill=\"#1d3458\"/> <g class=\"spw-walk-foot\"><path d=\"m54 224 12 1 4 6 10 4q5 4 0 6H54q-5-6 0-17Z\" fill=\"#142236\"/> <path d=\"m54 239 26 1\" stroke=\"#566e8f\" stroke-width=\"2\"/></g> </g> </g> <g class=\"spw-walk-leg spw-walk-leg-near\"> <path d=\"m44 116 27 3-1 29-8 31-16 3-3-5q3-19-3-46Z\" fill=\"url(#DENIM-ID)\"/> <path d=\"M44 132q7 23 4 39\" fill=\"none\" stroke=\"#5279ad\" stroke-opacity=\".64\" stroke-width=\"1.8\"/> <g class=\"spw-walk-knee\"> <path d=\"m46 172 17 1 2 14-5 39-15 2-2-13Z\" fill=\"url(#DENIM-ID)\"/> <path d=\"m46 182 2 34\" fill=\"none\" stroke=\"#5f87bb\" stroke-opacity=\".55\" stroke-width=\"1.6\"/> <g class=\"spw-walk-foot\"><path d=\"m45 224 14 1 7 6 11 3q5 4 0 7l-33-1q-3-5 1-16Z\" fill=\"#233653\"/> <path d=\"M44 239q16 1 33 1\" fill=\"none\" stroke=\"#94aac2\" stroke-width=\"2.2\"/></g> </g> </g> <g class=\"spw-walk-upper\"> <path d=\"M62 40q1 11 8 14l-1 10-19-4 4-18Z\" fill=\"url(#SKIN-ID)\"/> <path d=\"M47 30q5-15 17-13 12 0 15 12l-1 5 5 6-5 2-1 7q-3 4-10 1l-8-4-9-7Z\" fill=\"url(#SKIN-ID)\"/> <path d=\"M50 28q4-10 17-10l6 5-13 8-1 11-5-1-5-8Z\" fill=\"#171e34\"/> <path d=\"M47 28Q44 14 56 10q14-5 22 8l4 5-10 7Q59 25 47 28Z\" fill=\"url(#CAP-ID)\"/> <path d=\"M72 28q7-7 15-5l8 4q-6 5-18 4Z\" fill=\"#233c60\"/> <path d=\"M49 19q9-10 22-6\" fill=\"none\" stroke=\"#b9d6ef\" stroke-width=\"1.2\" stroke-opacity=\".66\"/> <path d=\"M42 61q7-8 16-9l9 4q10 5 13 19l-2 56q-12 12-41 4l2-35q-5-19 3-39Z\" fill=\"url(#JACKET-ID)\"/> <path d=\"M48 57q9-5 16 0l8 13-7 1-9-12-7 5Z\" fill=\"#0c274a\"/> <path d=\"M46 63q-7 10-6 29l-1 42m2 0q14 6 28 0\" fill=\"none\" stroke=\"#8ec7f2\" stroke-opacity=\".62\" stroke-width=\"2\"/> <path d=\"M70 74q4 22 3 50m-21-9 14-4m-21 15 8 4\" fill=\"none\" stroke=\"#85b8dd\" stroke-opacity=\".35\" stroke-width=\"1.6\"/> <g class=\"spw-walk-arm spw-walk-arm-near\"> <path d=\"M49 67q14-5 16 11l-2 35q-4 8-15 4l-3-4-3-30q-2-11 7-16Z\" fill=\"url(#JACKET-ID)\"/> <path d=\"M49 71q-4 9-2 21l4 22\" fill=\"none\" stroke=\"#8dbce1\" stroke-opacity=\".70\" stroke-width=\"2.3\"/> <g class=\"spw-walk-elbow-near\"><path d=\"M46 111q6-5 16-3l10 34-13 6-13-33Z\" fill=\"url(#JACKET-ID)\"/><path d=\"M51 114l10 25\" fill=\"none\" stroke=\"#8dbce1\" stroke-opacity=\".70\" stroke-width=\"2.3\"/> <path d=\"m59 145 12-5 6 11-2 8q-4 3-8-2l-6-4Z\" fill=\"url(#SKIN-ID)\"/></g> </g> </g> </g> </svg>".replace(/-ID/g,"-"+heading);
     return '<style>'+CSS+'</style><main class="spw" aria-label="Tiempo actual"><div class="spw-back" aria-hidden="true"><div class="spw-walker">' + walker + '</div></div><header class="spw-top"><div><time class="js-clock"></time><span class="js-pill searchbox" role="status"><span class="js-pill-text">Conectando…</span></span></div><button type="button" class="spw-btn js-open-settings">Ajustes</button></header>'+
       '<div class="spw-wrap"><section class="spw-hero" aria-labelledby="'+heading+'"><h1 class="spw-city" id="'+heading+'">Tiempo actual</h1><div class="spw-now">—</div><p class="spw-cond"></p><div class="spw-detail"></div><div class="spw-stamp"></div></section>'+
       '<div class="spw-cards"><section class="spw-card spw-hourly" aria-label="Pronóstico por hora"><p class="spw-summary">Esperando datos del tiempo…</p><div class="spw-hour-data"></div><button type="button" class="spw-link" data-w="forecast" disabled>Previsión de 48 horas <span aria-hidden="true">›</span></button></section>'+
@@ -412,8 +412,10 @@ function samsungWeather(SP, CSS) {
     while(screen&&!screen.classList.contains("screen"))screen=screen.parentElement;
     if(!figure||!body||!window.requestAnimationFrame)return;
     var reduce=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):null;
+    var upper=root.querySelector(".spw-walk-upper");
     var armNear=root.querySelector(".spw-walk-arm-near"),armFar=root.querySelector(".spw-walk-arm-far");
-    var PI=Math.PI, DEG=180/PI, stride=64, cycles=2, stance=.58, total=2700, travel=stride*cycles;
+    var elbowNear=root.querySelector(".spw-walk-elbow-near"),elbowFar=root.querySelector(".spw-walk-elbow-far");
+    var PI=Math.PI, DEG=180/PI, stride=90, cycles=2, stance=.60, total=2800, travel=stride*cycles;
     var frame=0,active=false,start=null;
     function leg(name,h,k,a,offset){
       var el=root.querySelector(".spw-walk-leg-"+name),knee=el.querySelector(".spw-walk-knee"),foot=knee.querySelector(".spw-walk-foot");
@@ -434,15 +436,23 @@ function samsungWeather(SP, CSS) {
     function rotate(el,ang,point){el.setAttribute("transform","rotate("+ang.toFixed(3)+" "+point[0]+" "+point[1]+")");}
     function pose(l,p,weight,bob){
       var q=p+l.offset, n=Math.floor(q), f=q-n, lift=0, pitch=0;
-      var planted=(n-l.offset+stance/2)*stride+l.a[0];
-      if(f>stance){
+      var planted=(n-l.offset+stance/2)*stride+l.a[0], pivotX=0;
+      if(f<.14){
+        pitch=-13*(1-smooth(f/.14));pivotX=-7;
+      }else if(f<stance){
+        pitch=20*smooth((f-.44)/(stance-.44));pivotX=22;
+      }else{
         var s=(f-stance)/(1-stance), arc=Math.sin(PI*s);
         planted+=smooth(s)*stride;
-        lift=14*arc*arc;
-        pitch=9*Math.sin(2*PI*s)*arc;
+        lift=16*arc*arc*(1.14-.28*s);
+        pitch=20-(33)*smooth(s);
+        pivotX=22-29*smooth((s-.35)/.28);
       }
-      var x=(planted-p*stride-l.a[0])*weight+l.a[0];
-      var y=l.a[1]-lift*weight-bob;
+      // Roll around the grounded heel or toe, not the middle of the ankle.
+      pitch*=weight;
+      var ang=pitch/DEG, cs=Math.cos(ang), sn=Math.sin(ang), pivotY=14;
+      var x=(planted-p*stride-l.a[0])*weight+l.a[0]+pivotX*(1-cs)+pivotY*sn;
+      var y=l.a[1]-lift*weight-bob+pivotY*(1-cs)-pivotX*sn;
       var dx=x-l.h[0],dy=y-l.h[1];
       var reach=Math.sqrt(dx*dx+dy*dy);
       var d=clamp(reach,Math.abs(l.l1-l.l2)+.01,l.l1+l.l2-.012);
@@ -451,11 +461,11 @@ function samsungWeather(SP, CSS) {
       var kx=l.h[0]+l.l1*Math.cos(a1),ky=l.h[1]+l.l1*Math.sin(a1);
       var a2=Math.atan2(y-ky,x-kx);
       var hip=(a1-l.b1)*DEG,bend=(a2-l.b2)*DEG-hip;
-      rotate(l.el,hip,l.h);rotate(l.knee,bend,l.k);rotate(l.foot,pitch*weight-hip-bend,l.a);
+      rotate(l.el,hip,l.h);rotate(l.knee,bend,l.k);rotate(l.foot,pitch-hip-bend,l.a);
     }
     function reset(){
       figure.style.removeProperty("transform");
-      [body,near.el,near.knee,near.foot,far.el,far.knee,far.foot,armNear,armFar].forEach(function(el){el.removeAttribute("transform");});
+      [body,upper,near.el,near.knee,near.foot,far.el,far.knee,far.foot,armNear,armFar,elbowNear,elbowFar].forEach(function(el){el.removeAttribute("transform");});
       root.removeAttribute("data-walking");
     }
     function stop(){if(frame)window.cancelAnimationFrame(frame);frame=0;start=null;reset();}
@@ -467,13 +477,16 @@ function samsungWeather(SP, CSS) {
       // Start and finish in double support, easing over a symmetric entry and exit.
       var distance=easeTravel(u)*cycles, p=distance+.04;
       var weight=smooth(distance/.19)*smooth((cycles-distance)/.19);
-      var bob=(5+1.6*Math.cos((p-.10)*4*PI))*weight;
+      var bob=(2.35+2.1*Math.cos((p-.055)*4*PI))*weight;
       figure.style.transform="translate3d("+(-50+(distance*stride-travel)*100/110).toFixed(3)+"%,-100%,0)";
       body.setAttribute("transform","translate(0 "+bob.toFixed(3)+")");
       pose(near,p,weight,bob);pose(far,p,weight,bob);
-      var swing=Math.cos(2*PI*(p-.08))*weight;
-      rotate(armNear,8*swing-3*weight,[52,75]);
-      rotate(armFar,-8*swing-3*weight,[64,74]);
+      var swing=Math.cos(2*PI*(p-.025))*weight;
+      rotate(upper,(1.8+1.0*Math.sin(2*PI*p))*weight,[55,130]);
+      rotate(armNear,13*swing-4*weight,[52,75]);
+      rotate(armFar,-13*swing-2*weight,[64,74]);
+      rotate(elbowNear,-(7*weight-5*swing),[55,114]);
+      rotate(elbowFar,-(7*weight+5*swing),[76,122]);
       frame=window.requestAnimationFrame(tick);
     }
     function refresh(){

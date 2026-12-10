@@ -119,6 +119,7 @@
 
   function alarmSound() {
     if (!alarmAudio || alarmAudio.state !== "running") return;
+    var tones = [];
     for (var i = 0; i < 3; i++) {
       var o = alarmAudio.createOscillator();
       var g = alarmAudio.createGain();
@@ -129,7 +130,9 @@
       g.connect(alarmAudio.destination);
       o.start(t);
       o.stop(t + 0.3);
+      tones.push(o);
     }
+    return tones;
   }
 
   function weatherAlarm(res) {
@@ -203,7 +206,7 @@
   }
 
   var monitorStates = {}, monitorLast = 0, monitorBusy = false;
-  function monitorCheck(res) {
+  function monitorCheck(res, reachable, problem) {
     var now=Date.now(), d=res && !res.offline && !res.stale && res.data, items=[];
     function add(id,label,v,w,c,unit){if(typeof v==="number" && isFinite(v)) items.push({id:id,label:label,value:v+unit,level:v>=c?2:v>=w?1:0});}
     if(d){
@@ -213,7 +216,12 @@
       (d.temperatures||[]).forEach(function(t){add("temp:"+t.chip+":"+t.sensor,t.sensor,t.celsius,65,t.chip==="nvme"?75:80," °C");});
       (d.services||[]).forEach(function(t){items.push({id:"svc:"+t.name,label:t.name,value:t.state,level:t.state==="failed"||t.state==="inactive"?2:0});});
     }
-    items.push({id:"connection",label:"Conexión Orange Pi",value:d?"Disponible":"Sin conexión",level:d?0:2});
+    items.push({id:"connection",label:"Conexión Orange Pi",value:reachable?"Disponible":"Sin respuesta",level:reachable?0:2});
+    if (reachable) {
+      items.push({id:"telemetry",label:"Monitorización Orange Pi",
+        value:d?"Datos actualizados":(problem || "Sin métricas actualizadas"),
+        level:d?0:((res && res.errorKind === "access")?2:1)});
+    }
     var audible=false;
     items.forEach(function(a){
       var st=monitorStates[a.id]||(monitorStates[a.id]={level:0,pending:0,since:now});
@@ -226,13 +234,38 @@
     if(audible && !monitorSilent()) monitorSound();
   }
   function monitorSilent(){return S.monitorQuiet.enabled && inRange(new Date().getHours(),S.monitorQuiet.from,S.monitorQuiet.to);}
-  var monitorAudio=null;
-  function monitorStop(){if(monitorAudio){monitorAudio.pause();monitorAudio.currentTime=0;}}
+  var monitorToneNodes=[], monitorNativeTone=false, monitorToneRun=0;
+  function monitorStop(){
+    monitorToneRun++;
+    monitorToneNodes.forEach(function(tone){try{tone.stop();}catch(e){}});
+    monitorToneNodes=[];
+    var nat=SP.api.native();
+    if(monitorNativeTone && nat && nat.stopAlarm) nat.stopAlarm();
+    monitorNativeTone=false;
+  }
   function monitorSound(){
     monitorStop();
-    if(!monitorAudio)monitorAudio=new Audio("/assets/alarma.mp3");
-    monitorAudio.volume=1;
-    monitorAudio.play().catch(function(){recordNotice("monitor:audio:error","No se pudo reproducir alarma.mp3","monitor");});
+    var nat=SP.api.native(), run=monitorToneRun;
+    if(nat && nat.playAlarm){
+      try{nat.playAlarm("");monitorNativeTone=true;return;}catch(e){}
+    }
+    var fallback=function(){
+      if(run!==monitorToneRun) return;
+      recordNotice("monitor:audio:blocked","Aviso sonoro no disponible. Prueba el sonido desde Avisos.","monitor");
+    };
+    try{
+      var AudioCtx=window.AudioContext||window.webkitAudioContext;
+      if(!alarmAudio && AudioCtx)alarmAudio=new AudioCtx();
+      if(!alarmAudio){fallback();return;}
+      var play=function(){
+        if(run===monitorToneRun && alarmAudio.state==="running")monitorToneNodes=alarmSound()||[];
+      };
+      if(alarmAudio.state==="running"){play();return;}
+      var resume=alarmAudio.resume();
+      if(resume && resume.then)resume.then(play,fallback);
+      else play();
+      setTimeout(function(){if(alarmAudio.state!=="running")fallback();},1600);
+    }catch(e){fallback();}
   }
   function installMonitorTest(){
     var key="sp.monitor.test.v1", banner=document.createElement("div");
@@ -261,7 +294,23 @@
   function monitorPoll(){
     if(monitorBusy || Date.now()-monitorLast<5000)return;
     monitorBusy=true;monitorLast=Date.now();
-    SP.api.get("system").then(function(res){monitorBusy=false;monitorCheck(res);},function(){monitorBusy=false;monitorCheck(null);});
+    function finish(res, reachable, problem) {
+      monitorBusy=false;
+      monitorCheck(res, reachable, problem);
+    }
+    function probe(res, problem) {
+      SP.api.ping().then(function(){finish(res,true,problem);},function(err){
+        // HTTP (incluso un 401/403) prueba que el servidor está ahí.
+        finish(res,err.kind!=="transport",problem || err.message);
+      });
+    }
+    SP.api.get("system").then(function(res){
+      if(res.offline){probe(res,"La consulta de métricas no respondió");return;}
+      finish(res,true,res.error || (res.stale?"Métricas desactualizadas":""));
+    },function(err){
+      if(err.kind==="transport"){probe(null,"La consulta de métricas no respondió");return;}
+      finish({data:null,errorKind:err.kind},true,err.message);
+    });
   }
   function fetchScreen(def, force) {
     if (!def.endpoint) { if (def.update) def.update(def.el, null); return; }
@@ -272,17 +321,24 @@
       if (def.id === "weather") weatherAlarm(res);
       if (res.data) def.update(def.el, res.data);
       if (res.offline) {
-        setPill(def, "err", "Sin conexión · datos " + ui.ago(res.updatedAt));
-        toast("Servidor no disponible. Mostrando últimos datos recibidos.");
+        setPill(def, "err", "Sin actualizar · datos " + ui.ago(res.updatedAt));
+        // El monitor confirma el estado de la conexión; este mensaje es solo de pantalla.
+        if (current === def.id) toast("No se pudo actualizar. Mostrando últimos datos recibidos.", true);
       } else if (res.stale) {
         setPill(def, "warn", (res.error || "Fuente sin respuesta") + " · " + ui.ago(res.updatedAt));
+        if (def.endpoint === "weather" && res.errorKind && res.error) {
+          recordNotice("weather:source:" + res.error, "El tiempo: " + res.error, "weather");
+        }
       } else {
         setPill(def, "ok", "Actualizado " + ui.ago(res.updatedAt));
         hideToast();
       }
     }, function (err) {
       setPill(def, "err", err.message);
-      toast(err.message + ". Reintentando…");
+      if (def.endpoint === "weather" && err.kind !== "transport") {
+        recordNotice("weather:source:" + err.message, "El tiempo: " + err.message, "weather");
+      }
+      if (current === def.id) toast(err.message + ". Reintentando…", true);
       lastFetch[def.id] = now - (def.refreshMs || 60000) + 15000; // reintento en 15 s
     });
   }
@@ -653,8 +709,8 @@
   }
 
   var toastTimer = null;
-  function toast(msg) {
-    recordNotice(msg.indexOf("El teléfono está") === 0 ? "device:heat" : "toast:" + msg, msg, "system");
+  function toast(msg, transient) {
+    if (!transient) recordNotice(msg.indexOf("El teléfono está") === 0 ? "device:heat" : "toast:" + msg, msg, "system");
     var t = document.getElementById("toast");
     t.innerHTML = ui.esc(msg); t.className = "show";
     clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 12000);
@@ -734,10 +790,27 @@
     setInterval(function(){clockEl.querySelector(".ct-now").textContent=ui.clock(new Date());clockEl.querySelector(".ct-watch").textContent=fmt(swElapsed+(swStart?Date.now()-swStart:0));Array.prototype.forEach.call(clockEl.querySelectorAll(".ct-count"),function(c){c.textContent=fmt(+c.getAttribute("data-when")-Date.now());});var signature=JSON.stringify(data.items);if(signature!==clockEl._ctSignature){clockEl._ctSignature=signature;clockRender();}},500);
     var ag=byId.agenda.el, selected=new Date(), month=new Date(selected.getFullYear(),selected.getMonth(),1);
     function agKey(d){return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();}
+    var agLastToday=agKey(new Date());
     function agItems(d){return data.items.filter(function(a){return (a.kind==="Calendario"||a.kind==="Recordatorio")&&agKey(new Date(a.when))===agKey(d);}).sort(function(a,b){return a.when-b.when;});}
-    function agRender(){var grid=ag.querySelector(".ag-days");grid.textContent="";ag.querySelector(".ag-month").textContent=month.toLocaleDateString("es-CL",{month:"long",year:"numeric"});["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].forEach(function(x){node("span",x,grid);});var offset=(month.getDay()+6)%7,total=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();for(var i=0;i<offset;i++)node("span","",grid);for(var n=1;n<=total;n++){(function(d){var b=node("button",String(d.getDate()),grid);b.className=(agKey(d)===agKey(selected)?"selected ":"")+(agKey(d)===agKey(new Date())?"today ":"")+(agItems(d).length?"has":"");b.onclick=function(){selected=d;agRender();};})(new Date(month.getFullYear(),month.getMonth(),n));}ag.querySelector(".ag-date").textContent=selected.toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"});var list=ag.querySelector(".ag-list");list.textContent="";agItems(selected).forEach(function(a){var r=node("div","",list);r.className="ag-entry";var info=node("div","",r);node("strong",ui.clock(new Date(a.when))+" · "+a.label,info);node("div",a.kind+(a.done?" · Finalizado":""),info);var b=node("button","Eliminar",r);b.onclick=function(){data.items=data.items.filter(function(x){return x.id!==a.id;});save();agRender();};});if(!list.children.length)node("p","No hay eventos para este día.",list);}
+    function agRender(){var grid=ag.querySelector(".ag-days");grid.textContent="";ag.querySelector(".ag-month").textContent=month.toLocaleDateString("es-CL",{month:"long",year:"numeric"});["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].forEach(function(x){node("span",x,grid);});var offset=(month.getDay()+6)%7,total=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();for(var i=0;i<offset;i++)node("span","",grid);for(var n=1;n<=total;n++){(function(d){var b=node("button",String(d.getDate()),grid), dayItems=agItems(d);
+      var isToday=agKey(d)===agLastToday, isSelected=agKey(d)===agKey(selected);
+      var hasEvent=dayItems.some(function(item){return item.kind==="Calendario";});
+      var hasReminder=dayItems.some(function(item){return item.kind==="Recordatorio";});
+      b.className=(isSelected?"selected ":"")+(isToday?"today ":"")+(dayItems.length?"has ":"")+(hasEvent?"has-event":"");
+      if(isToday)b.setAttribute("aria-current","date");
+      b.setAttribute("aria-pressed",String(isSelected));
+      b.setAttribute("aria-label",d.toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"})+(hasEvent?", con eventos":"")+(hasReminder?", con recordatorios":""));
+      b.onclick=function(){selected=d;agRender();};})(new Date(month.getFullYear(),month.getMonth(),n));}ag.querySelector(".ag-date").textContent=selected.toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"});var list=ag.querySelector(".ag-list");list.textContent="";agItems(selected).forEach(function(a){var r=node("div","",list);r.className="ag-entry";var info=node("div","",r);node("strong",ui.clock(new Date(a.when))+" · "+a.label,info);node("div",a.kind+(a.done?" · Finalizado":""),info);var b=node("button","Eliminar",r);b.onclick=function(){data.items=data.items.filter(function(x){return x.id!==a.id;});save();agRender();};});if(!list.children.length)node("p","No hay eventos para este día.",list);}
     ag.querySelector(".ag-prev").onclick=function(){month=new Date(month.getFullYear(),month.getMonth()-1,1);selected=new Date(month);agRender();};ag.querySelector(".ag-next").onclick=function(){month=new Date(month.getFullYear(),month.getMonth()+1,1);selected=new Date(month);agRender();};ag.querySelector(".ag-today").onclick=function(){selected=new Date();month=new Date(selected.getFullYear(),selected.getMonth(),1);agRender();};
-    ag.querySelector(".ag-add").onclick=function(){var label=ag.querySelector(".ag-label"),time=ag.querySelector(".ag-time").value,kind=ag.querySelector(".ag-kind").value,status=ag.querySelector(".ag-status");if(!label.value.trim()||!time){status.textContent="Completa el título y la hora.";return;}var p=time.split(":"),d=new Date(selected);d.setHours(+p[0],+p[1],0,0);if(d.getTime()<=Date.now()){status.textContent="Selecciona una fecha y hora futuras.";return;}add(kind,label.value.trim(),d.getTime(),false);label.value="";status.textContent="Guardado";agRender();};agRender();setInterval(function(){var sig=JSON.stringify(data.items);if(ag._sig!==sig){ag._sig=sig;agRender();}},1000);
+    ag.querySelector(".ag-add").onclick=function(){var label=ag.querySelector(".ag-label"),time=ag.querySelector(".ag-time").value,kind=ag.querySelector(".ag-kind").value,status=ag.querySelector(".ag-status");if(!label.value.trim()||!time){status.textContent="Completa el título y la hora.";return;}var p=time.split(":"),d=new Date(selected);d.setHours(+p[0],+p[1],0,0);if(d.getTime()<=Date.now()){status.textContent="Selecciona una fecha y hora futuras.";return;}add(kind,label.value.trim(),d.getTime(),false);label.value="";status.textContent="Guardado";agRender();};agRender();setInterval(function(){
+      var now=new Date(), day=agKey(now), changed=day!==agLastToday;
+      if(changed){
+        if(agKey(selected)===agLastToday){selected=now;month=new Date(now.getFullYear(),now.getMonth(),1);}
+        agLastToday=day;
+      }
+      var sig=JSON.stringify(data.items);
+      if(changed||ag._sig!==sig){ag._sig=sig;agRender();}
+    },1000);
     var rd=byId.radio.el,rdNative=SP.api.native(),rdSelected=null,rdAudio=document.createElement("audio"),rdState=rd.querySelector(".rd-state"),rdVolume=rd.querySelector(".rd-volume"),rdPlaying=false;
     rdAudio.preload="none";rdAudio.volume=.7;
     function rdValid(v){return /^https:\/\/[^\s]+$/i.test(v);}

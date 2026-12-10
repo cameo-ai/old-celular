@@ -145,3 +145,11 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
   --sp-accent:#edd0e7;--sp-ink:#392942;--sp-rim:#e7c8ff50;
   --sp-art-start:#b182a9;--sp-art-end:#4e4b77;
 }
+
+/* The current date stays green, even while another day is selected. */
+#stage #screen-agenda .ag-days button.today{background:#246b50;color:#fff;box-shadow:inset 0 0 0 2px #76e3a8;font-weight:700}
+#stage #screen-agenda .ag-days button.has-event:not(.today){background:#873747;color:#fff;box-shadow:inset 0 0 0 1px #f99ca1;font-weight:700}
+#stage #screen-agenda .ag-days button.has-event:after{background:#ffd0d4}
+#stage #screen-agenda .ag-days button.today.has-event:after{width:15px;height:5px;left:50%;transform:translateX(-50%);background:#ff7b89;box-shadow:0 0 0 1px #3b2028}
+#stage #screen-agenda .ag-days button.selected:is(.today,.has-event){outline:2px solid #eef7ff;outline-offset:-4px}
+#stage #screen-agenda .ag-days button:focus-visible{outline:2px solid #fff;outline-offset:2px}

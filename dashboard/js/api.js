@@ -22,6 +22,12 @@
     return load(LS_TOKEN) || "";
   }
 
+  function requestError(message, kind) {
+    var error = new Error(message);
+    error.kind = kind;
+    return error;
+  }
+
   function request(path, timeoutMs) {
     return new Promise(function (resolve, reject) {
       var xhr = new XMLHttpRequest();
@@ -30,17 +36,17 @@
       xhr.setRequestHeader("Authorization", "Bearer " + token());
       xhr.onload = function () {
         if (xhr.status >= 200 && xhr.status < 300) {
-          try { resolve(JSON.parse(xhr.responseText)); } catch (e) { reject(new Error("Respuesta no válida")); }
+          try { resolve(JSON.parse(xhr.responseText)); } catch (e) { reject(requestError("Respuesta no válida", "response")); }
         } else if (xhr.status === 401) {
-          reject(new Error("Código de acceso incorrecto"));
+          reject(requestError("Código de acceso incorrecto", "access"));
         } else if (xhr.status === 403) {
-          reject(new Error("Acceso denegado desde esta red"));
+          reject(requestError("Acceso denegado desde esta red", "access"));
         } else {
-          reject(new Error("Error del servidor (" + xhr.status + ")"));
+          reject(requestError("Error del servidor (" + xhr.status + ")", "response"));
         }
       };
-      xhr.onerror = function () { reject(new Error("Servidor no disponible")); };
-      xhr.ontimeout = function () { reject(new Error("El servidor no responde")); };
+      xhr.onerror = function () { reject(requestError("Servidor no disponible", "transport")); };
+      xhr.ontimeout = function () { reject(requestError("El servidor no responde", "transport")); };
       xhr.send();
     });
   }
@@ -58,12 +64,15 @@
     }, function (err) {
       var raw = load(LS_CACHE + name);
       if (raw) {
-        var c = JSON.parse(raw);
-        return { data: c.d, updatedAt: c.t, stale: true, error: err.message, offline: true };
+        try {
+          var c = JSON.parse(raw);
+          if (c && c.d) return { data: c.d, updatedAt: c.t, stale: true, error: err.message,
+            offline: err.kind === "transport", errorKind: err.kind };
+        } catch (e) { /* caché legible o error original */ }
       }
       throw err;
     });
   }
 
-  SP.api = { get: get, token: token, native: native };
+  SP.api = { get: get, token: token, native: native, ping: function () { return request("api/ping", 3500); } };
 })(window.SP = window.SP || {});

@@ -12,7 +12,7 @@
         '<div class="panel p-wide"><h2>Métricas del sistema</h2><div class="wide-cols js-misc"></div></div>' +
       "</div>" +
       '<div class="col-r">' +
-        '<div class="panel p-table"><h2>Estado de Servicios</h2><div class="js-svc"></div></div>' +
+        '<div class="panel p-table"><h2>Estado de Servicios</h2><div class="js-svc" style="max-height:190px;overflow:auto;touch-action:pan-y"></div></div>' +
         '<div class="panel p-diag glow"><h2>Temperaturas</h2><div class="js-temps"></div></div>' +
       "</div>";
     return ui.shell({
@@ -30,6 +30,17 @@
   function row(icon, title, sub, pct, right) {
     return '<div class="row-card"><span class="ico">' + icon + '</span><div><div class="t1">' + title + '</div>' +
       ui.bar(pct, ui.levelColor(pct)) + '<div class="t2">' + sub + '</div></div><div class="r">' + right + "</div></div>";
+  }
+
+  function group(name) {
+    if (/^(nginx|php|mariadb)/.test(name)) return "Web / BD";
+    if (/^(crowdsec|fail2ban|auditd|canary)/.test(name)) return "Seguridad";
+    if (/^(cloudflared|tailscaled|zerotier|ssh)/.test(name)) return "Red";
+    if (/^(snap.nextcloud|smbd|syncthing|smartmontools)/.test(name)) return "Almacenamiento";
+    if (/^(nara|ollama)/.test(name)) return "IA";
+    if (/^(docker|containerd)/.test(name)) return "Docker";
+    if (/^(pihole|postfix)/.test(name)) return "Comunicaciones";
+    return "Aplicaciones";
   }
 
   function stateCell(s) {
@@ -82,15 +93,15 @@
       "<div>" + I.server + '<div><div class="k">Sistema</div><div class="v" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px">' + ui.esc(d.os) + "</div></div></div>");
 
     ui.set(el, ".js-svc", svcs.length ?
-      '<table class="tbl"><tr><th>Servicio</th><th>Estado</th><th style="text-align:right">Consulta</th></tr>' +
-      svcs.map(function (s) {
-        return "<tr><td>" + ui.esc(s.name) + "</td><td>" + stateCell(s.state) + '</td><td style="text-align:right;color:var(--text-3)">systemctl</td></tr>';
+      '<table class="tbl"><tr><th>Servicio</th><th>Estado</th><th style="text-align:right">Grupo</th></tr>' +
+      svcs.slice().sort(function(a,b){return group(a.name).localeCompare(group(b.name));}).map(function (s) {
+        return "<tr><td>" + ui.esc(s.name) + "</td><td>" + stateCell(s.state) + '</td><td style="text-align:right;color:var(--text-3)">' + ui.esc(group(s.name)) + '</td></tr>';
       }).join("") + "</table>" :
       '<p class="c-dim" style="margin-top:12px">No hay servicios configurados (SMARTPANEL_SERVICES).</p>');
 
-    ui.set(el, ".js-temps", temps.length ? temps.slice(0, 6).map(function (t) {
+    ui.set(el, ".js-temps", temps.length ? temps.map(function (t) {
       var pct = Math.min(100, t.celsius / 90 * 100);
-      return '<div class="temp-row"><span class="n">' + ui.esc(t.sensor) + '</span><span class="bar"><b style="width:' + pct.toFixed(0) + "%" +
+      return '<div class="temp-row"><span class="n">' + ui.esc(({soc_thermal:"SoC",bigcore0_thermal:"CPU Big 0",bigcore1_thermal:"CPU Big 1",littlecore_thermal:"CPU Little",center_thermal:"Centro",gpu_thermal:"GPU Mali",npu_thermal:"NPU",nvme:"NVMe"})[t.chip] || t.sensor) + '</span><span class="bar"><b style="width:' + pct.toFixed(0) + "%" +
         (t.celsius >= 75 ? ";background:var(--red)" : t.celsius >= 60 ? ";background:var(--yellow)" : "") + '"></b></span><span class="v">' + ui.num(t.celsius, 1) + "°C</span></div>";
     }).join("") : '<p class="c-dim" style="margin-top:12px">Este equipo no expone sensores de temperatura.</p>');
   }

@@ -70,20 +70,22 @@
     var insideWeather = current === "weather" && weatherHeader;
     var viewport = document.getElementById("viewport");
     viewport.classList.toggle("sp-shared-backdrop", current !== null && !insideWeather);
-    var insideTemps = current === "cloudtemps" && w >= h && tempsHeader;
-    var host = insideWeather ? weatherHeader : insideTemps ? tempsHeader : viewport;
+    var sysHeader = current === "cloudtemps" ? tempsHeader : current === "cloudmonitor" ? monitorHeader : null;
+    var sysAnchor = current === "cloudtemps" ? tempsSettings : monitorClock;
+    var insideSystem = w >= h && sysHeader;
+    var host = insideWeather ? weatherHeader : insideSystem ? sysHeader : viewport;
     if (topControls.parentNode !== host) {
-      if (insideWeather || insideTemps) host.insertBefore(topControls, insideWeather ? weatherSettings : tempsSettings);
+      if (insideWeather || insideSystem) host.insertBefore(topControls, insideWeather ? weatherSettings : sysAnchor);
       else host.appendChild(topControls);
     }
-    var inset = insideWeather || insideTemps ? 0 : topControls.offsetHeight;
+    var inset = insideWeather || insideSystem ? 0 : topControls.offsetHeight;
     var k = Math.min(w / 1280, Math.max(1, h - inset) / 720);
     var logicalWidth = w / k;
     stage.style.width = logicalWidth + "px";
     var free = Math.max(0, h - inset - 720 * k);
     var offset = Math.max(0, Math.min(free, free / 2 + shift.y));
     var ox = shift.x, oy = inset + offset;
-    topControls.style.top = insideWeather || insideTemps ? "" : offset.toFixed(1) + "px";
+    topControls.style.top = insideWeather || insideSystem ? "" : offset.toFixed(1) + "px";
     if (insideWeather) {
       weatherHeader.style.setProperty("--weather-control-height", Math.max(44, 36 / k) + "px");
       weatherHeader.style.setProperty("--weather-control-text", Math.max(15, 12 / k) + "px");
@@ -341,7 +343,7 @@
     lastFetch[def.id] = now;
     SP.api.get(def.endpoint).then(function (res) {
       if (def.id === "weather") weatherAlarm(res);
-      if (res.data || def.id === "netmonitor") def.update(def.el, res.data || {}, res);
+      if (res.data || def.id === "netmonitor" || def.id === "cloudmonitor") def.update(def.el, res.data || {}, res);
       if (res.offline) {
         setPill(def, "err", "Sin actualizar · datos " + ui.ago(res.updatedAt));
         // El monitor confirma el estado de la conexión; este mensaje es solo de pantalla.
@@ -356,7 +358,7 @@
         hideToast();
       }
     }, function (err) {
-      if (def.id === "netmonitor") def.update(def.el, {}, {offline:true});
+      if (def.id === "netmonitor" || def.id === "cloudmonitor") def.update(def.el, {}, {offline:true});
       setPill(def, "err", err.message);
       if (def.endpoint === "weather" && err.kind !== "transport") {
         recordNotice("weather:source:" + err.message, "El tiempo: " + err.message, "weather");
@@ -750,7 +752,7 @@
   var notices = [];
   var noticeButton = null, noticePanel = null;
   var topControls = null, toolsButton = null, toolsPanel = null;
-  var weatherHeader = null, weatherSettings = null, tempsHeader = null, tempsSettings = null;
+  var weatherHeader = null, weatherSettings = null, tempsHeader = null, tempsSettings = null, monitorHeader = null, monitorClock = null;
 
   function installTopControls() {
     topControls = document.createElement("nav");
@@ -762,6 +764,8 @@
     document.getElementById("viewport").appendChild(topControls);
     tempsHeader = byId.cloudtemps && byId.cloudtemps.el.querySelector(".tp-tools");
     if (tempsHeader) tempsSettings = tempsHeader.querySelector(".js-open-settings");
+    monitorHeader = byId.cloudmonitor && byId.cloudmonitor.el.querySelector(".tp-tools");
+    if (monitorHeader) monitorClock = monitorHeader.querySelector(".js-clock");
     weatherHeader = byId.weather && byId.weather.el.querySelector(".spw-top");
     if (weatherHeader) {
       weatherSettings = weatherHeader.querySelector(".js-open-settings");

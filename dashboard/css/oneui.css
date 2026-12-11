@@ -282,3 +282,41 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
   #stage #screen-weatherforecast .wx-f2 .wx-chart { height: 82px; }
   #stage #screen-weatherforecast .wx-f2 .wx-chart text { font-size: 23px; }
 }
+
+/* SmartPanel: abrir y cerrar radar ampliado */
+#stage #screen-weatherforecast .wx-f2 .wx-map-open {
+  position:absolute; inset:45px 14px 14px; width:auto; height:auto; z-index:2;
+  display:flex; align-items:flex-start; justify-content:flex-end;
+  border:0; padding:9px; border-radius:13px; background:transparent; cursor:zoom-in;
+}
+#stage #screen-weatherforecast .wx-f2 .wx-map-open:disabled { display:none; }
+#stage #screen-weatherforecast .wx-f2 .wx-map-open:focus-visible { outline:3px solid #dbf3ff; outline-offset:-3px; }
+#stage #screen-weatherforecast .wx-f2 .wx-map-open span {
+  display:inline-flex; padding:7px 11px; border-radius:999px; border:1px solid #9bd6fa7f;
+  background:#09264ae8; color:#f4faff; font-size:17px; font-weight:700;
+}
+.wx-radar-full[hidden] { display:none !important; }
+.wx-radar-full {
+  position:fixed; inset:0; z-index:11000; box-sizing:border-box; display:flex; flex-direction:column; gap:10px;
+  padding: max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:#0d2545; color:#f4fbff;
+}
+.wx-radar-full header { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; gap:12px; }
+.wx-radar-full h2 { margin:0; font-size:clamp(19px,3vw,28px); }
+.wx-radar-full .wx-map-back {
+  min-height:44px; padding:8px 16px; border-radius:999px; border:1px solid #9bd6fa7f;
+  background:#1e4973; color:#f5fbff; font-family:inherit; font-size:17px; font-weight:700; cursor:pointer;
+}
+.wx-radar-full .wx-map-back:focus-visible { outline:2px solid #e5f6ff; outline-offset:2px; }
+.wx-radar-full .map { position:relative; flex:1 1 auto; min-height:0; overflow:hidden; background:#18314a; border-radius:15px; }
+.wx-radar-full .map img { position:absolute; width:256px; height:256px; }
+.wx-radar-full .map .radar { opacity:.75; }
+.wx-radar-full .map .mk,.wx-radar-full .map .mkl {
+  position:absolute; top:44%; left:50%; transform:translate(-50%,-50%); text-shadow:0 1px 4px #000;
+}
+.wx-radar-full .map .mk { width:9px; height:9px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px #18364f77; }
+.wx-radar-full .map .mkl { margin-top:-17px; font-weight:700; }
+.wx-radar-full .map .foot {
+  position:absolute; bottom:0; left:0; right:0; padding:7px 10px; background:#102233e8; font-size:13px;
+}
+.wx-radar-full .map .attr { display:block; }

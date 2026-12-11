@@ -425,8 +425,12 @@
     return current === "cloudservices" && !!byId.cloudservices.el.querySelector(".ss-overlay:not([hidden])");
   }
 
+  function forecastRadarOpen() {
+    return !!(SP.isForecastRadarOpen && SP.isForecastRadarOpen());
+  }
+
   function carouselPaused() {
-    return document.hidden || settingsOpen() || oneOpen() || servicesOpen() || blackoutOn ||
+    return forecastRadarOpen() || document.hidden || settingsOpen() || oneOpen() || servicesOpen() || blackoutOn ||
       (noticePanel && noticePanel.style.display !== "none") ||
       (toolsPanel && toolsPanel.style.display !== "none");
   }
@@ -461,6 +465,7 @@
   }
 
   function watchCarouselPauses() {
+    SP.onForecastRadarChange = syncCarouselTimer;
     SP.onServicesOverlayChange = function () {
       topControls.style.visibility = servicesOpen() || settingsOpen() ? "hidden" : "";
       syncCarouselTimer();
@@ -570,7 +575,7 @@
     });
     // Escritorio / pruebas: flechas del teclado y clic en "Ajustes"
     document.addEventListener("keydown", function (e) {
-      if(editable(e.target) || oneOpen() || servicesOpen()) return;
+      if(forecastRadarOpen() || editable(e.target) || oneOpen() || servicesOpen()) return;
       if (e.keyCode === 39) { step(1); }
       if (e.keyCode === 37) { step(-1); }
       if (e.keyCode === 83) { settingsOpen() ? closeSettings() : openSettings(); }

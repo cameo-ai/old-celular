@@ -5,10 +5,6 @@
   var ui = SP.ui, I = SP.icons;
 
   var MODULES = [
-    { id: "nextcloud", name: "Nextcloud", logo: I.nextcloud, selIcon: I.cloud, selector: "Mi Nextcloud", accent: "#4ea4f0", phase: 7,
-      tabs: ["Archivos", "Compartido", "Actividad", "Fotos", "Colaboración", "Ajustes"],
-      what: "Almacenamiento, archivos, sincronización, dispositivos y copias de seguridad.",
-      src: ["API serverinfo de Nextcloud con un token de solo lectura", "API de actividad (archivos recientes y compartidos)"] },
     { id: "securityhub", name: "SecurityHub Pro", logo: I.shield, selIcon: I.shield, selector: "Estado de Protección", accent: "#4ade80", phase: 8,
       tabs: ["Seguridad", "Copias de Seguridad", "Cortafuegos", "Antivirus", "Cifrado", "Ajustes"],
       what: "CrowdSec, Fail2Ban, UFW, conexiones bloqueadas, alertas y copias de seguridad.",

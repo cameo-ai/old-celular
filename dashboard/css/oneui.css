@@ -386,3 +386,23 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
 #stage #screen-agenda .ag-categories button:not(.selected){background:#24394f;border:1px solid #8da8c068;padding:4px 9px;font-size:14px;color:#e0edf9}
 #stage #screen-agenda .ag-categories button[aria-pressed=true]:not(.selected){background:#117ba5;color:#fff;border-color:#91def7}
 #stage #screen-agenda .ag-event-category{display:inline-block;margin-top:3px;padding:2px 7px;border:1px solid #8da8c068;border-radius:999px;font-size:13px;color:#dceaf9}
+
+/* SmartPanel: agenda derecha de altura completa */
+@media (orientation: landscape) {
+  #stage #screen-agenda .ag-grid > .ag-card:nth-child(2) {
+    display:flex; flex-direction:column; min-height:0; height:100%; gap:0;
+  }
+  #stage #screen-agenda .ag-grid > .ag-card:nth-child(2) > :not(.ag-list) { flex:0 0 auto; }
+  #stage #screen-agenda .ag-list {
+    flex:1 1 95px; min-height:60px; max-height:none; overflow:auto;
+    padding:2px 2px 4px 0; scrollbar-width:thin;
+  }
+  #stage #screen-agenda .ag-list > p:only-child {
+    box-sizing:border-box; height:100%; min-height:54px; display:grid; place-items:center;
+    background:#23374d8c; color:#d0deed; font-size:17px; text-align:center;
+  }
+  #stage #screen-agenda .ag-upcoming { margin:13px 0 0; }
+  #stage #screen-agenda .ag-form { margin-top:13px; padding-top:12px; }
+  #stage #screen-agenda .ag-form-row > :is(input,select,button) { min-height:42px; }
+  #stage #screen-agenda .ag-status:empty { display:none; }
+}

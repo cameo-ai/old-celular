@@ -345,7 +345,7 @@
     lastFetch[def.id] = now;
     SP.api.get(def.endpoint).then(function (res) {
       if (def.id === "weather") weatherAlarm(res);
-      if (res.data || def.id === "netmonitor" || def.id === "cloudmonitor" || def.id === "cloudservices" || def.id === "systemcheck" || def.id === "nextcloud") def.update(def.el, res.data || {}, res);
+      if (res.data || def.id === "netmonitor" || def.id === "cloudmonitor" || def.id === "cloudservices" || def.id === "systemcheck" || def.id === "nextcloud" || def.id === "netconnect") def.update(def.el, res.data || {}, res);
       if (res.offline) {
         setPill(def, "err", "Sin actualizar · datos " + ui.ago(res.updatedAt));
         // El monitor confirma el estado de la conexión; este mensaje es solo de pantalla.
@@ -360,7 +360,7 @@
         hideToast();
       }
     }, function (err) {
-      if (def.id === "netmonitor" || def.id === "cloudmonitor" || def.id === "cloudservices" || def.id === "systemcheck" || def.id === "nextcloud") def.update(def.el, {}, {offline:true});
+      if (def.id === "netmonitor" || def.id === "cloudmonitor" || def.id === "cloudservices" || def.id === "systemcheck" || def.id === "nextcloud" || def.id === "netconnect") def.update(def.el, {}, {offline:true});
       setPill(def, "err", err.message);
       if (def.endpoint === "weather" && err.kind !== "transport") {
         recordNotice("weather:source:" + err.message, "El tiempo: " + err.message, "weather");

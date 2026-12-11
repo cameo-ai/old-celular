@@ -149,5 +149,71 @@
     ui.set(el,".np-speed",numeric(n.speed)&&n.speed>0?(n.speed>=1000?fmt(n.speed/1000,1)+" Gbps":fmt(n.speed,0)+" Mbps"):"No medido");
   }
   SP.registerScreen({id:"netmonitor",name:"Red · Rendimiento",accent:"#4fd6e6",endpoint:"system",refreshMs:5000,render:perfRender,update:perfUpdate});
-  SP.registerScreen({id:"netconnect",name:"Red · Conectividad",accent:"#4fd6e6",endpoint:"system",refreshMs:5000,render:function(){return frame("NetworkMonitor Pro · Conectividad",'<div class="net-grid"><section class="net-card"><b>Internet y servicios</b><div class="net-services"></div></section><section class="net-card"><b>Interfaces de red</b><div class="net-interfaces"></div></section></div>');},update:function(el,d){if(!d)return;var n=d.network||{},sv=d.services||[];function status(ok){return '<span style="color:'+(ok?"#4ade80":"#ef5350")+'">'+(ok?"Activo":"Inactivo")+'</span>';}ui.set(el,".net-services",'<div class="net-line">ICMP Internet: '+(typeof n.loss!=="number"?"Sin medición":status(n.loss<100))+'</div>'+["tailscaled","zerotier-one","cloudflared"].map(function(k){var a=sv.filter(function(x){return x.name===k;})[0];return '<div class="net-line">'+ui.esc(k)+': '+(a?status(a.state==="active"):"Sin datos")+'</div>';}).join(""));ui.set(el,".net-interfaces",(n.interfaces||[]).map(function(a){return '<div class="net-line">'+ui.esc(a.name)+' · '+status(a.up)+'<br><small>'+ui.esc(a.ip||"Sin IPv4")+'</small></div>';}).join(""));}});
+  function connectivityRender(){
+    return '<style>'+
+      '#stage #screen-netconnect .cn-page{height:100%;box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;gap:18px;padding:24px 34px 36px;color:#f5faff}'+
+      '#stage #screen-netconnect .cn-head{display:flex;align-items:center;justify-content:space-between;gap:14px} #stage #screen-netconnect .cn-title{display:flex;align-items:center;gap:12px;font-size:34px;margin:0} #stage #screen-netconnect .cn-title svg{width:38px;height:38px;color:#8be5fa} #stage #screen-netconnect .cn-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}'+
+      '#stage #screen-netconnect .cn-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}'+
+      '#stage #screen-netconnect .cn-stat,#stage #screen-netconnect .cn-box{min-width:0;border:1px solid #9acaf24f;border-radius:21px;background:#0b2344d9} #stage #screen-netconnect .cn-stat{padding:14px 17px} #stage #screen-netconnect .cn-stat h3,#stage #screen-netconnect .cn-box h3{margin:0;font-size:22px} #stage #screen-netconnect .cn-value{margin:6px 0;font-size:35px;font-weight:760;line-height:1.1;overflow-wrap:anywhere} #stage #screen-netconnect [data-tone=ok]{color:#9defc3} #stage #screen-netconnect [data-tone=warn]{color:#ffd195} #stage #screen-netconnect [data-tone=bad]{color:#ffbdb4}'+
+      '#stage #screen-netconnect .cn-detail{margin:0;color:#c8def1;font-size:17px;line-height:1.28;overflow-wrap:anywhere}'+
+      '#stage #screen-netconnect .cn-bottom{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;min-height:0;flex:0 1 auto;align-items:start} #stage #screen-netconnect .cn-box{display:flex;flex-direction:column;min-height:0;padding:15px 17px;gap:11px}'+
+      '#stage #screen-netconnect .cn-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;min-height:0;overflow:auto;scrollbar-width:thin} #stage #screen-netconnect .cn-services{grid-template-columns:1fr}'+
+      '#stage #screen-netconnect .cn-line{min-width:0;border:1px solid #9cccff36;background:#183658ab;padding:8px 10px;border-radius:13px;display:flex;align-items:flex-start;justify-content:space-between;gap:7px} #stage #screen-netconnect .cn-line b{display:block;font-size:18px;overflow-wrap:anywhere} #stage #screen-netconnect .cn-line small{display:block;color:#c8def1;font-size:15px;overflow-wrap:anywhere} #stage #screen-netconnect .cn-pill{font-size:16px;font-weight:700;text-align:right;color:#ccdff0}'+
+      '#stage #screen-netconnect .cn-pill[data-tone=ok]{color:#9defc3} #stage #screen-netconnect .cn-pill[data-tone=warn]{color:#ffd195} #stage #screen-netconnect .cn-pill[data-tone=bad]{color:#ffbdb4} #stage #screen-netconnect .cn-main{border-color:#97e5ff96}'+
+      '@media(orientation:portrait){#stage #screen-netconnect .cn-page{padding:17px 16px 28px;gap:12px} #stage #screen-netconnect .cn-title{font-size:28px} #stage #screen-netconnect .cn-summary{grid-template-columns:repeat(2,minmax(0,1fr))} #stage #screen-netconnect .cn-summary>:last-child{grid-column:1/-1} #stage #screen-netconnect .cn-bottom{display:flex;flex-direction:column;flex:0 0 auto} #stage #screen-netconnect .cn-list:not(.cn-services){grid-template-columns:repeat(2,minmax(0,1fr))}}'+
+      '</style><main class="cn-page"><header class="cn-head"><h2 class="cn-title">'+SP.icons.wifi+'Red · Conectividad</h2><div class="cn-tools"><span class="js-pill"><span class="js-pill-text"></span></span><button class="js-open-settings">Ajustes</button></div></header>'+
+      '<div class="cn-summary">'+
+      '<section class="cn-stat"><h3>Red local</h3><div class="cn-value" data-cn="lan">—</div><p class="cn-detail" data-cn="lan-detail">Ruta principal de la Orange Pi.</p></section>'+
+      '<section class="cn-stat"><h3>Internet</h3><div class="cn-value" data-cn="internet">—</div><p class="cn-detail" data-cn="internet-detail">Prueba de ping, independiente de la red local.</p></section>'+
+      '<section class="cn-stat"><h3>Servicios remotos</h3><div class="cn-value" data-cn="remote">—</div><p class="cn-detail" data-cn="remote-detail">Activos según el servidor.</p></section></div>'+
+      '<div class="cn-bottom"><section class="cn-box"><h3>Interfaces de red</h3><div class="cn-list" data-cn="ifaces"></div></section>'+
+      '<section class="cn-box"><h3>VPN y túnel</h3><div class="cn-list cn-services" data-cn="services"></div></section></div></main>';
+  }
+  function connectivityUpdate(el,d,res){
+    var root=el.querySelector(".cn-page"), stale=!res||res.stale||res.offline;
+    var n=!stale&&d&&d.network||{}, primary=typeof n.primary==="string"?n.primary:"";
+    var interfaces=Array.isArray(n.interfaces)?n.interfaces.filter(function(v){return v&&typeof v.name==="string"&&v.name;}):[];
+    var services=!stale&&d&&Array.isArray(d.services)?d.services:[];
+    function set(k,v,t){var node=root.querySelector('[data-cn="'+k+'"]');node.textContent=v;node.setAttribute("data-tone",t||"");}
+    function data(k,v){root.querySelector('[data-cn="'+k+'"]').innerHTML=v;}
+    function kind(id){if(/^wl/i.test(id))return "Wi-Fi";if(/^en|^eth/i.test(id))return "Ethernet";if(/^tailscale/i.test(id))return "Tailscale";if(/^zt/i.test(id))return "ZeroTier";if(/^docker|^br-/i.test(id))return "Docker";return "Interfaz";}
+    function ip(i){return typeof i.ip==="string"&&i.ip?i.ip:"IPv4 no informada";}
+    var local=interfaces.filter(function(v){return v.name===primary;})[0];
+    var loss=numeric(n.loss)&&n.loss>=0&&n.loss<=100?n.loss:null;
+    var latency=numeric(n.latency)&&n.latency>=0?n.latency:null;
+    set("lan",stale?"Sin datos":!primary?"No informada":kind(primary)==="Interfaz"?"Ruta principal":kind(primary),local&&local.up===true?"ok":"");
+    set("lan-detail",stale?"No hay una lectura reciente.":primary+(local?" · "+ip(local):"")||"El monitor no indicó una interfaz principal.");
+    if(loss===100){
+      set("internet","Sin respuesta","warn");set("internet-detail","El ping no respondió. Esto no confirma una caída de Internet.");
+    }else if(latency!==null||loss!==null){
+      set("internet",latency===null?"Responde":fmt(latency,1)+" ms",loss>0?"warn":"ok");
+      set("internet-detail",loss===null?"Latencia de ping.":loss>0?fmt(loss,1)+"% de paquetes perdidos.":"Ping con respuesta, sin pérdida.");
+    }else{
+      set("internet","Sin prueba");set("internet-detail",stale?"No hay una lectura reciente.":"No hay una medición de ping disponible.");
+    }
+    var definitions=[["Tailscale",["tailscaled"]],["ZeroTier",["zerotier-one"]],["Cloudflare Tunnel",["cloudflared"]]];
+    var active=0, measured=0;
+    var tunnelRows=definitions.map(function(pair){
+      var svc=services.filter(function(v){return v&&typeof v.name==="string"&&pair[1].indexOf(v.name.replace(/\.service$/,""))!==-1;})[0];
+      var state=svc&&svc.state, label="Sin lectura", tone="";
+      if(state==="active"){label="Activo";tone="ok";active++;measured++;}
+      else if(state==="failed"){label="Con fallo";tone="bad";measured++;}
+      else if(state==="inactive"){label="Inactivo";measured++;}
+      else if(state==="activating"||state==="deactivating"){label="En transición";tone="warn";measured++;}
+      return '<div class="cn-line"><b>'+ui.esc(pair[0])+'</b><span class="cn-pill" data-tone="'+tone+'">'+label+'</span></div>';
+    });
+    set("remote",measured?active+" / "+measured:"—");
+    set("remote-detail",measured?active+" activos de "+measured+" con lectura.":"Sin lecturas de los servicios remotos.");
+    interfaces.sort(function(a,b){
+      function rank(v){return v.name===primary?0:kind(v.name)==="Ethernet"||kind(v.name)==="Wi-Fi"?1:v.up===true?2:3;}
+      return rank(a)-rank(b)||a.name.localeCompare(b.name);
+    });
+    var ifaceRows=interfaces.map(function(v){
+      var p=v.name===primary, label=v.up===true?"Activo":v.up===false?"Inactivo":"Sin estado";
+      return '<div class="cn-line'+(p?' cn-main':'')+'"><div><b>'+ui.esc(v.name)+'</b><small>'+ui.esc((p?"Principal · ":"")+kind(v.name)+" · "+ip(v))+'</small></div><span class="cn-pill" data-tone="'+(v.up===true?"ok":"")+'">'+label+'</span></div>';
+    });
+    data("ifaces",ifaceRows.join("")||'<p class="cn-detail">No hay interfaces informadas en esta lectura.</p>');
+    data("services",tunnelRows.join(""));
+  }
+  SP.registerScreen({id:"netconnect",name:"Red · Conectividad",accent:"#4fd6e6",endpoint:"system",refreshMs:5000,render:connectivityRender,update:connectivityUpdate});
 })(window.SP = window.SP || {});

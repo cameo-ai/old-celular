@@ -364,3 +364,25 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
   #stage #screen-agenda .ag-title .utility-title { font-size:29px; }
   #stage #screen-agenda .ag-title .js-date { font-size:16px; }
 }
+
+/* SmartPanel: detalle de agenda al estilo de la primera referencia */
+#stage #screen-agenda .ag-card{background:#18273bed;border-color:#8ea8c25f;border-radius:17px}
+#stage #screen-agenda .ag-days>button:not(.today):not(.has-event):not(.selected){background:#293c53}
+#stage #screen-agenda .ag-adjacent{background:#1a293c;border-color:#8098b04c}
+#stage #screen-agenda .ag-nav>button,#stage #screen-agenda .ag-head>.js-open-settings{background:#24394f;border:1px solid #91abc257;border-radius:9px}
+#stage #screen-agenda .ag-list>p{background:#23374d;border:1px solid #8ba6c148;color:#ccd9e8}
+#stage #screen-agenda .ag-upcoming{display:flex;align-items:flex-start;gap:9px;margin-top:12px}
+#stage #screen-agenda .ag-upcoming>svg{width:24px;height:24px;color:#f39aa5;flex:0 0 24px;margin-top:2px}
+#stage #screen-agenda .ag-upcoming .ag-upcoming-jump{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;background:none;border:0;padding:0;border-radius:4px}
+#stage #screen-agenda .ag-upcoming-jump b{font-size:18px;color:#f5f9ff}
+#stage #screen-agenda .ag-upcoming-line{display:flex;gap:5px;align-items:baseline;max-width:100%;color:#c4d4e6;font-size:15px}
+#stage #screen-agenda .ag-upcoming-title{font-weight:500;color:#c4d4e6}
+#stage #screen-agenda .ag-upcoming-when{font-size:15px}
+#stage #screen-agenda .ag-form{border-color:#8ea8c25f}
+#stage #screen-agenda .ag-form input,#stage #screen-agenda .ag-form select{background:#25394e;border:1px solid #8da8c068;border-radius:10px}
+#stage #screen-agenda .ag-form-row .ag-add:not(.selected){display:inline-flex;align-items:center;gap:7px;background:#117ba5;color:#fff;border-radius:10px;font-weight:750}
+#stage #screen-agenda .ag-add>svg{width:19px;height:19px}
+#stage #screen-agenda .ag-categories{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+#stage #screen-agenda .ag-categories button:not(.selected){background:#24394f;border:1px solid #8da8c068;padding:4px 9px;font-size:14px;color:#e0edf9}
+#stage #screen-agenda .ag-categories button[aria-pressed=true]:not(.selected){background:#117ba5;color:#fff;border-color:#91def7}
+#stage #screen-agenda .ag-event-category{display:inline-block;margin-top:3px;padding:2px 7px;border:1px solid #8da8c068;border-radius:999px;font-size:13px;color:#dceaf9}

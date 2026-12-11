@@ -22,9 +22,9 @@
     '.cm-detail{margin-left:49px;color:#d6e6fa;font-size:18px;min-height:22px}.cm-critical{color:#ffc4b6}',
     '.cm-bottom .cm-card{justify-content:flex-start}.cm-bottom dl{display:grid;grid-template-columns:1fr 1fr 1.48fr;margin:22px 0 0}',
     '.cm-bottom dl div{min-width:0;padding:0 14px}.cm-bottom dl div:first-child{padding-left:5px}.cm-bottom dl div+div{border-left:1px solid var(--sp-rim,#abd0ff65)}',
-    '.cm-bottom dt{color:#dfebfa;font-size:19px;line-height:1.19;margin-bottom:8px}.cm-bottom dd{font-size:32px;font-weight:695;line-height:1.13;margin:0;white-space:nowrap}',
+    '.cm-bottom dt{color:#dfebfa;font-size:19px;line-height:1.19;margin-bottom:8px}.cm-bottom dd{font-size:43px;font-weight:695;line-height:1.10;margin:0;white-space:normal;overflow-wrap:anywhere}',
     '.cm-bottom .cm-os{white-space:normal;font-size:21px;letter-spacing:-.1px;overflow-wrap:anywhere}',
-    '@media(max-width:1300px){.cm-card h2{font-size:22px;gap:10px}.cm-card h2 svg{width:30px;height:30px}.cm-metric,.cm-detail{margin-left:40px}.cm-detail{font-size:16px}.cm-bottom dd{font-size:25px}.cm-bottom dt{font-size:16px}}',
+    '@media(max-width:1300px){.cm-card h2{font-size:22px;gap:10px}.cm-card h2 svg{width:30px;height:30px}.cm-metric,.cm-detail{margin-left:40px}.cm-detail{font-size:16px}.cm-bottom dd{font-size:35px}.cm-bottom dt{font-size:16px}}',
     '@media(orientation:portrait){.cm-body{padding-bottom:44px;gap:20px}}'
   ].join("");
 
@@ -91,10 +91,10 @@
     '.tp-title{display:flex;align-items:center;min-width:0;gap:22px}.tp-mark{display:grid;place-items:center;width:59px;height:59px;flex:none;border-radius:19px;background:var(--sp-control,#23446e)}',
     '.tp-mark svg{width:34px;height:34px}.tp-title h1{font-size:37px;line-height:1.07;letter-spacing:-.6px;margin:0 0 6px}.tp-count{font-size:21px;color:#d7e7fa;white-space:nowrap}',
     '.tp-tools{display:flex;align-items:center;gap:13px;white-space:nowrap}.tp-tools time{font-size:21px;font-weight:650;border-left:1px solid var(--sp-rim,#b2d3ff75);padding-left:17px;margin-left:4px}',
-    '#stage :is(#screen-cloudtemps,#screen-cloudmonitor) .tp-tools .js-open-settings{font:inherit;font-size:20px;font-weight:630;border:1px solid var(--sp-rim,#b2d3ff62);background:#0a234749;min-height:49px;white-space:nowrap;padding:8px 17px}',
+    '#stage :is(#screen-cloudtemps,#screen-cloudmonitor,#screen-cloudservices) .tp-tools .js-open-settings{font:inherit;font-size:20px;font-weight:630;border:1px solid var(--sp-rim,#b2d3ff62);background:#0a234749;min-height:49px;white-space:nowrap;padding:8px 17px}',
     '.tp-tools .js-open-settings svg{width:20px;height:20px;vertical-align:-4px;margin-right:5px}',
-    '#stage :is(#screen-cloudtemps,#screen-cloudmonitor) .tp-tools .sp-top-controls{position:static;flex-wrap:nowrap;margin:0;padding:0}',
-    '#stage :is(#screen-cloudtemps,#screen-cloudmonitor) .tp-tools .sp-top-controls>button{background:#0a234749!important;border:1px solid var(--sp-rim,#b2d3ff62)!important;margin:0 4px;color:#f5f9ff!important;font-size:20px!important;min-height:50px;padding:7px 17px!important}',
+    '#stage :is(#screen-cloudtemps,#screen-cloudmonitor,#screen-cloudservices) .tp-tools .sp-top-controls{position:static;flex-wrap:nowrap;margin:0;padding:0}',
+    '#stage :is(#screen-cloudtemps,#screen-cloudmonitor,#screen-cloudservices) .tp-tools .sp-top-controls>button{background:#0a234749!important;border:1px solid var(--sp-rim,#b2d3ff62)!important;margin:0 4px;color:#f5f9ff!important;font-size:20px!important;min-height:50px;padding:7px 17px!important}',
     '.tp-page>.searchbox{margin:0 33px 0 auto}.tp-page>.searchbox:not(.warn):not(.err){display:none}',
     '.tp-content{display:grid;grid-template-columns:minmax(0,30.3fr) minmax(0,69.7fr);grid-gap:18px;padding:37px 26px 61px;flex:1;min-height:0}',
     '.tp-card{border:1px solid var(--sp-rim,#9bbff066);border-radius:26px;background:var(--sp-card,#152c50e9);min-width:0;min-height:0}',
@@ -166,22 +166,128 @@
     return "Aplicaciones";
   }
 
-  function stateCell(s) {
-    if (s === "active") return '<span class="c-ok">Activo</span>';
-    if (s === "inactive" || s === "failed") return '<span class="c-err">' + (s === "failed" ? "Error" : "Detenido") + "</span>";
-    if (s === "activating" || s === "reloading") return '<span class="c-warn">Iniciando</span>';
-    return '<span class="c-dim">' + ui.esc(s) + "</span>";
+  var svcGroups=["Web / BD","Seguridad","Red","Almacenamiento","IA","Docker","Comunicaciones","Aplicaciones"];
+  var svcIcons=[I.server,I.shield,I.network,I.disk,I.cpu,I.process,I.pulse,I.check];
+  var servicesStyle=[
+    '#stage #screen-cloudservices .ss-page{height:100%;min-height:0;display:flex;flex-direction:column;color:#f5f9ff;font-variant-numeric:tabular-nums}',
+    '.ss-page .tp-head{height:118px;border-bottom:0}.ss-page .tp-count .js-pill{display:inline;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit}',
+    '.ss-body{padding:0 28px 47px;display:flex;flex:1;flex-direction:column;gap:15px;min-height:0}',
+    '.ss-overview,.ss-card,.ss-attention{background:var(--sp-card,#142f52ec);border:1px solid var(--sp-rim,#9bbce75b);border-radius:21px}',
+    '.ss-overview{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));align-items:center;padding:17px 22px;min-height:115px}',
+    '.ss-overview h2{font-size:28px;margin:0 0 5px;letter-spacing:-.35px;line-height:1.05}.ss-overview p{color:#d6e5f6;font-size:16px;margin:0}',
+    '.ss-num{padding:1px 12px 1px 20px;border-left:1px solid var(--sp-rim,#a6c6f449)}.ss-num b{display:block;font-weight:710;font-size:44px;line-height:1.05;letter-spacing:-.8px}.ss-num small{display:block;color:#e0edfc;font-size:17px;margin-top:4px}',
+    '.ss-num[data-on] b[data-kind=ok],.ss-card[data-level=ok] .ss-ratio b{color:#88edb2}.ss-num[data-on] b[data-kind=error],.ss-card[data-level=error] .ss-ratio b{color:#ffc0b9}.ss-num[data-on] b[data-kind=warn],.ss-card[data-level=warn] .ss-ratio b{color:#ffdc9e}',
+    '.ss-attention{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:10px 16px 10px 21px;min-height:56px;color:#e3eefb}',
+    '.ss-attention p{font-size:19px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ss-attention[data-level=error]{border-color:#f3a097a0}.ss-attention[data-level=warn]{border-color:#ffe0a17a}',
+    '.ss-attention button,.ss-dialog button{font:inherit;font-weight:650;color:#f4f8ff;background:var(--sp-control,#23446e);border:1px solid var(--sp-rim,#a5c4ef67);border-radius:22px;min-height:41px;padding:6px 15px;flex:none;white-space:nowrap;cursor:pointer}',
+    '.ss-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:13px;flex:1;min-height:0}',
+    '.ss-card{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;min-width:0;text-align:left;padding:16px 17px 14px;font:inherit;color:#f5f9ff;cursor:pointer}',
+    '.ss-card-head{display:flex;align-items:center;justify-content:space-between;gap:4px}.ss-card-head strong{display:flex;align-items:center;gap:7px;font-size:20px;line-height:1.1;min-width:0;overflow-wrap:anywhere}.ss-card-head svg{width:21px;height:21px;flex:none;color:#b5e5fb}.ss-card-head>span{font-size:25px;color:#c2d5ed;line-height:1}',
+    '.ss-ratio{line-height:.97;white-space:nowrap}.ss-ratio b{font-size:39px;font-weight:720}.ss-ratio small{font-size:21px;color:#cbdcf0}.ss-help{color:#ccdef4;font-size:15px}.ss-card:disabled{opacity:.61;cursor:default}',
+    '.ss-overlay[hidden]{display:none!important}.ss-overlay{position:absolute;inset:0;z-index:25;background:rgba(4,12,29,.75);display:grid;place-items:center;padding:28px}',
+    '.ss-dialog{display:flex;flex-direction:column;width:84%;height:88%;min-height:0;background:var(--sp-popover,#112b50);border:1px solid var(--sp-rim,#aacdf37d);border-radius:26px;overflow:hidden;box-shadow:0 15px 55px #050d26a0}',
+    '.ss-dialog header{display:flex;gap:18px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--sp-rim,#a6c6f449);padding:18px 24px}.ss-dialog h2{font-size:27px;margin:0}',
+    '.ss-dialog-list{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding:12px 23px 21px;scrollbar-width:thin}.ss-dialog-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.65fr) minmax(0,.5fr);gap:12px;min-height:54px;align-items:center;padding:8px 0;border-bottom:1px solid var(--sp-rim,#a6c6f449);font-size:19px}',
+    '.ss-dialog-row b,.ss-dialog-row span{overflow-wrap:anywhere}.ss-dialog-row span:last-child{text-align:right}.ss-dialog-row [data-level=error]{color:#ffc0b9}.ss-dialog-row [data-level=ok]{color:#88edb2}.ss-dialog-row [data-level=warn]{color:#ffdc9e}',
+    '@media(orientation:portrait){.ss-page .tp-head{height:101px}.ss-body{padding-bottom:36px}}'
+  ].join("");
+
+  function servicesRender(){
+    function number(kind,label){return '<div class="ss-num"><b data-kind="'+kind+'">—</b><small>'+label+'</small></div>';}
+    return '<style>'+servicesStyle+'</style><main class="tp-page ss-page" aria-label="Servicios de la Orange Pi">'+
+      '<header class="tp-head"><div class="tp-title"><div><h1>Servicios</h1><p class="tp-count">Orange Pi · <span class="js-pill"><span class="js-pill-text">Consultando…</span></span></p></div></div>'+
+      '<div class="tp-tools"><button class="js-open-settings" type="button">'+(I.gear||I.settings||"")+'Ajustes</button><time class="js-clock"></time></div></header>'+
+      '<div class="ss-body"><section class="ss-overview" aria-label="Resumen de servicios"><div><h2 class="ss-main-status">Consultando</h2><p class="ss-count">Servicios vigilados</p></div>'+
+      number("ok","Activos")+number("error","Con error")+number("warn","Detenidos")+number("other","Otros")+'</section>'+
+      '<section class="ss-attention" aria-label="Servicios que requieren atención"><p>Esperando la primera lectura</p><button type="button" data-svc-group="all" disabled>Ver todos</button></section>'+
+      '<div class="ss-grid" aria-label="Categorías">'+svcGroups.map(function(g,i){
+        return '<button class="ss-card" type="button" data-svc-group="'+i+'" disabled><span class="ss-card-head"><strong>'+(svcIcons[i]||I.server)+g+'</strong><span aria-hidden="true">›</span></span><span class="ss-ratio"><b>—</b><small></small></span><span class="ss-help">Sin datos</span></button>';
+      }).join("")+'</div></div>'+
+      '<div class="ss-overlay" hidden><section class="ss-dialog" role="dialog" aria-modal="true" aria-labelledby="ss-dialog-title"><header><h2 id="ss-dialog-title">Servicios</h2><button type="button" data-svc-close>Cerrar</button></header><div class="ss-dialog-list" tabindex="0" aria-label="Lista de servicios"></div></section></div></main>';
+  }
+  function svcState(raw){
+    if(raw==="active")return ["Activo","ok",3];
+    if(raw==="failed")return ["Error","error",0];
+    if(raw==="inactive"||raw==="dead")return ["Detenido","warn",1];
+    if(raw==="activating")return ["Iniciando","warn",2];
+    if(raw==="reloading")return ["Recargando","warn",2];
+    if(raw==="deactivating")return ["Deteniéndose","warn",2];
+    return ["Sin confirmar","warn",2];
+  }
+  function svcName(name){
+    return name.replace(/^snap\.nextcloud\./,"Nextcloud ").replace("crowdsec-firewall-bouncer","CrowdSec firewall");
+  }
+  function showServiceRows(el){
+    var state=el._svcView, key=state.key;
+    var list=state.list.filter(function(s){return key==="all"||s.group===svcGroups[+key];});
+    list=list.slice().sort(function(a,b){return a.status[2]-b.status[2]||a.label.localeCompare(b.label);});
+    el.querySelector('#ss-dialog-title').textContent=key==="all"?"Todos los servicios · "+list.length:svcGroups[+key]+" · "+list.length;
+    ui.set(el,'.ss-dialog-list',list.length?list.map(function(s){
+      return '<div class="ss-dialog-row"><b title="'+ui.esc(s.name)+'">'+ui.esc(s.label)+'</b><span>'+ui.esc(s.group)+'</span><span data-level="'+s.status[1]+'">'+s.status[0]+'</span></div>';
+    }).join(""):'<p>No hay servicios en este grupo.</p>');
+  }
+  function closeServiceRows(el,restore){
+    var overlay=el.querySelector(".ss-overlay");
+    if(!overlay||overlay.hidden)return;
+    overlay.hidden=true;
+    if(el._svcView){
+      var button=el._svcView.trigger;
+      el._svcView.key=null;
+      if(restore!==false&&button)button.focus();
+    }
+    if(SP.onServicesOverlayChange)SP.onServicesOverlayChange();
+  }
+  SP.closeServiceRows=closeServiceRows;
+  function bindServiceRows(el){
+    if(el._svcView)return;
+    var state=el._svcView={list:[],key:null,trigger:null};
+    var overlay=el.querySelector(".ss-overlay"),closer=overlay.querySelector("[data-svc-close]"),list=overlay.querySelector(".ss-dialog-list");
+    el.addEventListener("click",function(e){
+      var button=e.target.closest("[data-svc-group]");
+      if(button){state.key=button.getAttribute("data-svc-group");state.trigger=button;showServiceRows(el);overlay.hidden=false;list.scrollTop=0;closer.focus();if(SP.onServicesOverlayChange)SP.onServicesOverlayChange();}
+      else if(e.target===overlay||e.target.closest("[data-svc-close]"))closeServiceRows(el);
+    });
+    overlay.addEventListener("keydown",function(e){
+      if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeServiceRows(el);return;}
+      if(e.key==="Tab"){
+        e.preventDefault();
+        if(document.activeElement===closer)list.focus();else closer.focus();
+      }
+    });
+  }
+  function servicesUpdate(el,d,res){
+    bindServiceRows(el);
+    var list=(Array.isArray(d.services)?d.services:[]).filter(function(s){return s&&typeof s.name==="string"&&s.name;}).map(function(s){return {name:s.name,label:svcName(s.name),group:group(s.name),raw:s.state,status:svcState(s.state)};});
+    var active=list.filter(function(s){return s.raw==="active";}).length, failed=list.filter(function(s){return s.raw==="failed";}).length;
+    var stopped=list.filter(function(s){return s.raw==="inactive"||s.raw==="dead";}).length, other=list.length-active-failed-stopped;
+    var stale=res&&(res.stale||res.offline), count=list.length;
+    el._svcView.list=list;
+    el.querySelector(".ss-main-status").textContent=stale?"Sin actualizar":!count?"Sin datos":active===count?"Todo operativo":failed?"Hay errores":stopped?"Hay servicios detenidos":"Estados por confirmar";
+    el.querySelector(".ss-count").textContent=count?count+(count===1?" servicio vigilado":" servicios vigilados"):"Sin lecturas del servidor";
+    [["ok",active],["error",failed],["warn",stopped],["other",other]].forEach(function(x){
+      var b=el.querySelector('b[data-kind="'+x[0]+'"]');
+      b.textContent=count?String(x[1]):"—";
+      if(!stale&&x[1])b.parentNode.setAttribute("data-on","");else b.parentNode.removeAttribute("data-on");
+    });
+    var focus=list.filter(function(s){return s.raw!=="active";}).sort(function(a,b){return a.status[2]-b.status[2];});
+    var attention=el.querySelector(".ss-attention");
+    var line=stale?"Mostrando la última lectura disponible":!count?"No se recibieron estados":!focus.length?"Ningún servicio requiere atención":focus.slice(0,2).map(function(x){return x.label+" · "+x.status[0];}).join("  /  ")+(focus.length>2?"  +"+(focus.length-2):"");
+    attention.querySelector("p").textContent=line;
+    attention.querySelector("p").title=line;
+    attention.setAttribute("data-level",!stale&&failed?"error":!stale&&focus.length?"warn":"");
+    var all=attention.querySelector("button");all.disabled=!count;all.textContent=count?"Ver los "+count+" servicios":"Ver todos";
+    svcGroups.forEach(function(g,i){
+      var rows=list.filter(function(s){return s.group===g;}), good=rows.filter(function(s){return s.raw==="active";}).length;
+      var error=rows.some(function(s){return s.raw==="failed";}), card=el.querySelector('.ss-card[data-svc-group="'+i+'"]');
+      card.disabled=!rows.length;
+      card.setAttribute("data-level",stale||!rows.length?"":error?"error":good===rows.length?"ok":"warn");
+      card.querySelector(".ss-ratio b").textContent=rows.length?good:"—";
+      card.querySelector(".ss-ratio small").textContent=rows.length?" / "+rows.length:"";
+      card.querySelector(".ss-help").textContent=!rows.length?"Sin servicios":stale?"Última lectura":good===rows.length?"Todos activos":(rows.length-good)+" por revisar";
+    });
+    if(!el.querySelector(".ss-overlay").hidden)showServiceRows(el);
   }
 
-  function servicesRender() {
-    return '<style>#screen-cloudservices .svc-page{padding:28px 32px 70px;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}#screen-cloudservices .svc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;flex:1;min-height:0}#screen-cloudservices .svc-group{background:#203141;border:1px solid #34495b;border-radius:14px;padding:12px 14px;overflow:auto}#screen-cloudservices .svc-line{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;line-height:25px}#screen-cloudservices .svc-line span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#screen-cloudservices .svc-group h3{font-size:18px;margin:0 0 8px;color:#a8cce8}</style><div class="svc-page"><div style="display:flex;align-items:center;justify-content:space-between"><h1 style="font-size:32px;margin:0">Servicios · Orange Pi</h1><div class="svc-summary" style="font-size:23px">Consultando…</div></div><div class="svc-grid"></div></div>';
-  }
-  function servicesUpdate(el,d) {
-    var list=d.services||[], active=list.filter(function(s){return s.state==="active";}).length, failed=list.filter(function(s){return s.state==="failed";}).length, stopped=list.filter(function(s){return s.state==="inactive";}).length;
-    ui.set(el,".svc-summary",'<span class="c-ok">'+active+' activos</span> · '+stopped+' detenidos · '+failed+' errores · '+(list.length-active-failed-stopped)+' otros');
-    var groups=["Web / BD","Seguridad","Red","Almacenamiento","IA","Docker","Comunicaciones","Aplicaciones"];
-    ui.set(el,".svc-grid",groups.map(function(g){return '<div class="svc-group"><h3>'+ui.esc(g)+'</h3>'+list.filter(function(s){return group(s.name)===g;}).map(function(s){return '<div class="svc-line"><span>'+ui.esc(s.name.replace(/^snap.nextcloud\\./,"Nextcloud ").replace("crowdsec-firewall-bouncer","CrowdSec firewall"))+'</span>'+stateCell(s.state)+'</div>';}).join("")+'</div>';}).join(""));
-  }
   SP.registerScreen({id:"cloudservices",name:"Servicios Orange Pi",accent:"#4fd6e6",endpoint:"system",refreshMs:5000,render:servicesRender,update:servicesUpdate});
   SP.registerScreen({
     id: "cloudtemps", name: "Temperaturas", accent: "#4fd6e6",

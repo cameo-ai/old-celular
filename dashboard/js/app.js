@@ -70,8 +70,8 @@
     var insideWeather = current === "weather" && weatherHeader;
     var viewport = document.getElementById("viewport");
     viewport.classList.toggle("sp-shared-backdrop", current !== null && !insideWeather);
-    var sysHeader = current === "cloudtemps" ? tempsHeader : current === "cloudmonitor" ? monitorHeader : null;
-    var sysAnchor = current === "cloudtemps" ? tempsSettings : monitorClock;
+    var sysHeader = current === "cloudtemps" ? tempsHeader : current === "cloudmonitor" ? monitorHeader : current === "cloudservices" ? servicesHeader : null;
+    var sysAnchor = current === "cloudtemps" ? tempsSettings : current === "cloudservices" ? servicesClock : monitorClock;
     var insideSystem = w >= h && sysHeader;
     var host = insideWeather ? weatherHeader : insideSystem ? sysHeader : viewport;
     if (topControls.parentNode !== host) {
@@ -343,7 +343,7 @@
     lastFetch[def.id] = now;
     SP.api.get(def.endpoint).then(function (res) {
       if (def.id === "weather") weatherAlarm(res);
-      if (res.data || def.id === "netmonitor" || def.id === "cloudmonitor") def.update(def.el, res.data || {}, res);
+      if (res.data || def.id === "netmonitor" || def.id === "cloudmonitor" || def.id === "cloudservices") def.update(def.el, res.data || {}, res);
       if (res.offline) {
         setPill(def, "err", "Sin actualizar · datos " + ui.ago(res.updatedAt));
         // El monitor confirma el estado de la conexión; este mensaje es solo de pantalla.
@@ -358,7 +358,7 @@
         hideToast();
       }
     }, function (err) {
-      if (def.id === "netmonitor" || def.id === "cloudmonitor") def.update(def.el, {}, {offline:true});
+      if (def.id === "netmonitor" || def.id === "cloudmonitor" || def.id === "cloudservices") def.update(def.el, {}, {offline:true});
       setPill(def, "err", err.message);
       if (def.endpoint === "weather" && err.kind !== "transport") {
         recordNotice("weather:source:" + err.message, "El tiempo: " + err.message, "weather");
@@ -376,6 +376,7 @@
     current = id;
     if (id !== "weather" && S.enabled[id]) carouselAnchor = id;
     if (prev) {
+      if (prev.id === "cloudservices" && SP.closeServiceRows) SP.closeServiceRows(prev.el, false);
       prev.el.className = "screen";
     }
     var el = def.el;
@@ -416,8 +417,12 @@
 
   function screenSeconds(id) { return id === "weather" ? 15 : 10; }
 
+  function servicesOpen() {
+    return current === "cloudservices" && !!byId.cloudservices.el.querySelector(".ss-overlay:not([hidden])");
+  }
+
   function carouselPaused() {
-    return document.hidden || settingsOpen() || oneOpen() || blackoutOn ||
+    return document.hidden || settingsOpen() || oneOpen() || servicesOpen() || blackoutOn ||
       (noticePanel && noticePanel.style.display !== "none") ||
       (toolsPanel && toolsPanel.style.display !== "none");
   }
@@ -452,6 +457,10 @@
   }
 
   function watchCarouselPauses() {
+    SP.onServicesOverlayChange = function () {
+      topControls.style.visibility = servicesOpen() || settingsOpen() ? "hidden" : "";
+      syncCarouselTimer();
+    };
     if (window.MutationObserver) {
       var observer = new MutationObserver(syncCarouselTimer);
       [[document.getElementById("settings"), "class"], [oneBack, "hidden"],
@@ -537,7 +546,7 @@
     var sx = 0, sy = 0, st = 0, longTimer = null, moved = false, editing = false;
     function editable(t){return t && ( /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || t.isContentEditable || topControls.contains(t) );}
     vp.addEventListener("touchstart", function (e) {
-      editing = editable(e.target); if(editing){clearTimeout(longTimer);return;}
+      editing = editable(e.target) || servicesOpen(); if(editing){clearTimeout(longTimer);return;}
       var t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); moved = false;
       wakeFromBlackout();
       longTimer = setTimeout(function () { if (!moved) openSettings(); }, 900);
@@ -548,7 +557,7 @@
     }, { passive: true });
     vp.addEventListener("touchend", function (e) {
       clearTimeout(longTimer);
-      if (editing || settingsOpen()) return;
+      if (editing || settingsOpen() || servicesOpen()) return;
       var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
       if (Date.now() - st < 800 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         if (S.mode === "fixed") return;
@@ -557,7 +566,7 @@
     });
     // Escritorio / pruebas: flechas del teclado y clic en "Ajustes"
     document.addEventListener("keydown", function (e) {
-      if(editable(e.target) || oneOpen()) return;
+      if(editable(e.target) || oneOpen() || servicesOpen()) return;
       if (e.keyCode === 39) { step(1); }
       if (e.keyCode === 37) { step(-1); }
       if (e.keyCode === 83) { settingsOpen() ? closeSettings() : openSettings(); }
@@ -705,6 +714,7 @@
     blackoutOn = off;
     document.getElementById("viewport").classList.toggle("sp-blackout", off);
     if (off && oneOpen()) oneClose(false);
+    if (off && servicesOpen() && SP.closeServiceRows) SP.closeServiceRows(byId.cloudservices.el, false);
     if (off) closeControlPanels();
     document.getElementById("blackout").className = off ? "on" : "";
     var b = off ? 0 : (night ? S.night.brightness : -1); // -1 = brillo del sistema
@@ -752,7 +762,7 @@
   var notices = [];
   var noticeButton = null, noticePanel = null;
   var topControls = null, toolsButton = null, toolsPanel = null;
-  var weatherHeader = null, weatherSettings = null, tempsHeader = null, tempsSettings = null, monitorHeader = null, monitorClock = null;
+  var weatherHeader = null, weatherSettings = null, tempsHeader = null, tempsSettings = null, monitorHeader = null, monitorClock = null, servicesHeader = null, servicesClock = null;
 
   function installTopControls() {
     topControls = document.createElement("nav");
@@ -766,6 +776,8 @@
     if (tempsHeader) tempsSettings = tempsHeader.querySelector(".js-open-settings");
     monitorHeader = byId.cloudmonitor && byId.cloudmonitor.el.querySelector(".tp-tools");
     if (monitorHeader) monitorClock = monitorHeader.querySelector(".js-clock");
+    servicesHeader = byId.cloudservices && byId.cloudservices.el.querySelector(".tp-tools");
+    if (servicesHeader) servicesClock = servicesHeader.querySelector(".js-clock");
     weatherHeader = byId.weather && byId.weather.el.querySelector(".spw-top");
     if (weatherHeader) {
       weatherSettings = weatherHeader.querySelector(".js-open-settings");

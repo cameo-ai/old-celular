@@ -10,7 +10,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from collectors import system, weather
+from collectors import network_diagnostics, system, weather
 from config import settings
 from database.cache import Cache
 from security.auth import require_token
@@ -50,6 +50,7 @@ async def get_weather():
 @router.get("/system")
 async def get_system():
     data = await asyncio.to_thread(system.collect, settings.services)
+    data = await asyncio.to_thread(network_diagnostics.attach, data)
     ts = cache.set("system", data)
     return envelope(data, ts)
 

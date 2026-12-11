@@ -83,10 +83,10 @@
     '.np-meta{display:flex;align-items:center;white-space:nowrap}.np-meta>*{margin-left:14px}.np-meta .searchbox{margin-top:0;height:32px;color:#dbe8f8}',
     '.np-meta button{border:1px solid var(--sp-rim,#a5c1e233);border-radius:30px;background:var(--sp-control);color:white;min-height:40px;padding:7px 17px}',
     '.np-status,.np-timeline,.np-totals{background:var(--sp-card,#102441e8);border:1px solid var(--sp-rim,#a5c1e233);border-radius:23px}',
-    '.np-status{display:grid;grid-template-columns:1fr 1fr;margin-bottom:16px;padding:17px 21px;min-height:102px}',
-    '.np-state{min-width:0}.np-state+.np-state{border-left:1px solid var(--sp-rim,#a5c1e233);padding-left:24px}',
+    '.np-status{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px;padding:13px 16px;min-height:102px}',
+    '.np-state{min-width:0;padding-right:9px}.np-state+.np-state{border-left:1px solid var(--sp-rim,#a5c1e233);padding-left:13px}@media(orientation:portrait){.np-status{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}.np-state:nth-child(3){border-left:0;padding-left:0}}',
     '.np-kicker{font-size:13px;text-transform:uppercase;letter-spacing:1.1px;color:#cfdbed}',
-    '.np-status strong{display:flex;align-items:center;font-size:23px;margin:5px 0 3px}',
+    '.np-status strong{display:flex;align-items:center;font-size:20px;margin:5px 0 3px;line-height:1.1;overflow-wrap:anywhere}',
     '.np-status strong:before{content:"";height:9px;width:9px;border-radius:100%;margin-right:10px;flex:none;background:#b9c9dc}',
     '.np-state[data-state=ok] strong:before{background:#79e6ad}.np-state[data-state=warn] strong:before{background:#ffd091}',
     '.np-state small{color:#d2def0;font-size:15px}',
@@ -104,7 +104,7 @@
   ].join("");
   function perfRender(){
     return '<style>'+PERF_CSS+'</style><main class="np-page"><header class="np-head"><div><h1>Rendimiento de red</h1><p>Orange Pi · uso de la conexión, no un test de velocidad</p></div><div class="np-meta"><time class="js-clock"></time><span class="searchbox js-pill" role="status"><span class="js-pill-text">Conectando…</span></span><button type="button" class="js-open-settings">Ajustes</button></div></header>'+
-      '<section class="np-status" aria-label="Estado de red"><div class="np-state np-lan"><p class="np-kicker">Enlace local</p><strong>Esperando datos</strong><small></small></div><div class="np-state np-internet"><p class="np-kicker">Salida a Internet</p><strong>Sin medición</strong><small></small></div></section>'+
+      '<section class="np-status" aria-label="Estado de red"><div class="np-state np-lan"><p class="np-kicker">Enlace local</p><strong>Esperando datos</strong><small></small></div><div class="np-state np-router"><p class="np-kicker">Router</p><strong>Sin medición</strong><small></small></div><div class="np-state np-internet"><p class="np-kicker">Internet · 1.1.1.1</p><strong>Sin medición</strong><small></small></div><div class="np-state np-errors"><p class="np-kicker">Interfaz · RX/TX</p><strong>Sin lectura</strong><small></small></div></section>'+
       '<div class="np-body"><section class="np-timeline"><h2>Tráfico de la Orange Pi</h2><p class="np-muted np-window">Historial · últimos 5 min</p>'+
       '<div class="np-rates"><div class="np-rx-color"><span>↓ Descarga</span><b class="np-rx">—</b></div><div class="np-tx-color"><span>↑ Subida</span><b class="np-tx">—</b></div></div><div class="np-plot"><div class="np-empty">Esperando las primeras mediciones</div></div></section>'+
       '<section class="np-totals"><h2>Datos acumulados</h2><p class="np-muted">Contadores de la interfaz principal</p><dl><div><dt>Recibidos</dt><dd class="np-total-rx">—</dd></div><div><dt>Enviados</dt><dd class="np-total-tx">—</dd></div><div><dt>Velocidad del enlace local</dt><dd class="np-speed">—</dd></div></dl><p class="np-disclaimer">La velocidad del enlace no es la velocidad de Internet.</p></section></div></main>';
@@ -129,17 +129,36 @@
       box.querySelector("strong").textContent=title;
       box.querySelector("small").textContent=sub;
     }
+    function probe(key,q){
+      q=q||{};
+      if(q.state==="response"){
+        var sub=[numeric(q.loss_pct)?fmt(q.loss_pct,1)+"% pérdida":"",numeric(q.variation_ms)?"variación "+fmt(q.variation_ms,2)+" ms":"",numeric(q.received)&&numeric(q.sent)?q.received+"/"+q.sent+" respuestas":""].filter(Boolean).join(" · ");
+        state(key,q.loss_pct>0?"warn":"ok",numeric(q.latency_ms)?fmt(q.latency_ms,2)+" ms":"Con respuesta",sub);
+      }else if(q.state==="no_reply"){
+        state(key,"warn","Sin respuesta",numeric(q.sent)?"0 de "+q.sent+" pings respondidos":"Sin respuesta de este destino");
+      }else if(q.state==="no_target"){
+        state(key,"","Sin router informado","");
+      }else if(q.state==="unavailable"){
+        var message=q.reason==="permission"?"El servicio no tiene permiso para ping":q.reason==="no_ping"?"No se encontró ping":q.reason==="timeout"?"Se agotó el tiempo de la prueba":"El servicio no pudo hacer la prueba";
+        state(key,"","Sin medición",message);
+      }else{
+        state(key,"","Pendiente de lectura","");
+      }
+    }
+    var diag=n.diagnostics||{}, link=diag.link||{};
     if(stale){
       state(".np-lan","warn","Datos sin actualizar","Último estado recibido");
-      state(".np-internet","", "Sin medición reciente","No se puede confirmar la conexión");
+      [".np-router",".np-internet",".np-errors"].forEach(function(key){state(key,"","Sin lectura reciente","");});
     }else{
-      var details=[n.primary,iface&&iface.ip].filter(Boolean).join(" · ");
+      var details=[diag.interface||n.primary,iface&&iface.ip].filter(Boolean).join(" · ");
       var known=!!(iface&&typeof iface.up==="boolean");
-      state(".np-lan",known?(iface.up?"ok":"warn"):"",known?(iface.up?"Interfaz activa":"Interfaz inactiva"):(n.primary?"Interfaz principal":Array.isArray(n.interfaces)?"Sin ruta principal":"Sin datos"),details);
-      var latency=numeric(n.latency),loss=numeric(n.loss)&&n.loss<=100;
-      if(loss&&n.loss===100)state(".np-internet","warn","Prueba sin respuesta","No llegó respuesta al ping");
-      else if(latency||loss)state(".np-internet",loss&&n.loss>0?"warn":"ok",loss&&n.loss>0?"Respuesta con pérdida":"Prueba con respuesta",[latency?fmt(n.latency,1)+" ms de latencia":"",loss?fmt(n.loss,1)+"% de pérdida":""].filter(Boolean).join(" · "));
-      else state(".np-internet","","Sin medición","El servidor no reportó latencia ni pérdida");
+      state(".np-lan",known?(iface.up?"ok":"warn"):"",known?(iface.up?"Interfaz activa":"Interfaz inactiva"):n.primary?"Ruta principal":"Sin datos",details);
+      probe(".np-router",diag.gateway);
+      probe(".np-internet",diag.internet);
+      if(["errin","errout","dropin","dropout","seconds"].every(function(k){return numeric(link[k]);})){
+        var issues=link.errin+link.errout+link.dropin+link.dropout;
+        state(".np-errors",issues?"warn":"ok",issues?"Con incidencias":"Sin errores nuevos","Errores "+link.errin+"/"+link.errout+" · descartes "+link.dropin+"/"+link.dropout+" · "+link.seconds+" s");
+      }else state(".np-errors","","Sin lectura","Esperando dos lecturas de la interfaz");
     }
     rate(el,".np-rx",n.rx_mbps);rate(el,".np-tx",n.tx_mbps);
     var now=numeric(res.updatedAt)&&!stale?res.updatedAt:Date.now()/1000, rows=netSamples.filter(function(x){return x.t>=now-300&&x.t<=now;});

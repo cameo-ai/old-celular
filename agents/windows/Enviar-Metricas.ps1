@@ -32,16 +32,47 @@ function Read-Metrics {
         }
     } catch {}
     try {
-        $exe = Get-Command nvidia-smi.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
-        $line = (& $exe.Source --query-gpu=name,utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>$null | Select-Object -First 1)
-        if ($LASTEXITCODE -eq 0 -and $line) {
-            $gpu = $line | ConvertFrom-Csv -Header Name,Load,Temp
-            if ($gpu.Name) { $gn = $gpu.Name.Trim(); $d.gpu_name = $gn.Substring(0,[Math]::Min($gn.Length,72)) }
-            $metric = 0.0
-            if ([double]::TryParse($gpu.Load,[Globalization.NumberStyles]::Float,$Invariant,[ref]$metric) -and $metric -ge 0 -and $metric -le 100) { $d.gpu_pct = $metric }
-            if ([double]::TryParse($gpu.Temp,[Globalization.NumberStyles]::Float,$Invariant,[ref]$metric) -and $metric -ge -30 -and $metric -le 150) { $d.gpu_c = $metric }
+        $nv = Get-Command nvidia-smi.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        $nvidia = if ($nv) {
+            $nv.Path
+        } else {
+            @((Join-Path $env:SystemRoot 'System32\nvidia-smi.exe'),
+              (Join-Path $env:ProgramFiles 'NVIDIA Corporation\NVSMI\nvidia-smi.exe')) |
+                Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
         }
-    } catch {}
+        if (!$nvidia) { throw 'No se encontro nvidia-smi.exe.' }
+        # Direct process with separate streams: PowerShell 5.1 may treat native stderr as an error.
+        $start = New-Object System.Diagnostics.ProcessStartInfo
+        $start.FileName = $nvidia
+        $start.Arguments = '--query-gpu=name,utilization.gpu,temperature.gpu --format=csv,noheader,nounits'
+        $start.UseShellExecute = $false
+        $start.CreateNoWindow = $true
+        $start.RedirectStandardOutput = $true
+        $start.RedirectStandardError = $true
+        $probe = [System.Diagnostics.Process]::Start($start)
+        try {
+            $out = $probe.StandardOutput.ReadToEndAsync()
+            $err = $probe.StandardError.ReadToEndAsync()
+            if (!$probe.WaitForExit(4500)) {
+                try { $probe.Kill() } catch {}
+                throw 'nvidia-smi tardo demasiado.'
+            }
+            if ($probe.ExitCode -ne 0) { throw ('nvidia-smi termino con codigo ' + $probe.ExitCode) }
+            $raw = $out.GetAwaiter().GetResult()
+        } finally { $probe.Dispose() }
+        $line = ($raw -split '\r?\n' | Where-Object { $_ -match ',' } | Select-Object -First 1)
+        if ($line -notmatch '^\s*(.+),\s*([0-9]+|N/A|\[Not Supported\]),\s*(-?[0-9]+|N/A|\[Not Supported\])\s*$') {
+            throw 'nvidia-smi no devolvio el formato esperado.'
+        }
+        $name = $Matches[1].Trim().Trim('"')
+        $load = $Matches[2]
+        $temp = $Matches[3]
+        if ($name) { $d.gpu_name = $name.Substring(0,[Math]::Min($name.Length,72)) }
+        if ($load -match '^[0-9]+$' -and [int]$load -le 100) { $d.gpu_pct = [int]$load }
+        if ($temp -match '^-?[0-9]+$' -and [int]$temp -ge -30 -and [int]$temp -le 150) { $d.gpu_c = [int]$temp }
+    } catch {
+        if ($SoloPrueba) { Write-Warning ('NVIDIA: ' + $_.Exception.Message) }
+    }
     try {
         # This namespace is only present when the optional monitor is already running.
         $sensor = Get-CimInstance -Namespace 'root\LibreHardwareMonitor' -ClassName Sensor -OperationTimeoutSec 2 |

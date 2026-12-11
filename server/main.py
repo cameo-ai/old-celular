@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from api.pc import router as pc_router
 from api.routes import router
 from config import settings
 from security.auth import client_allowed, require_token
@@ -19,6 +20,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 
 app = FastAPI(title="SmartPanel Server", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(router)
+app.include_router(pc_router)
 
 
 @app.middleware("http")

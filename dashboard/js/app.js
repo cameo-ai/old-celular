@@ -70,8 +70,8 @@
     var insideWeather = current === "weather" && weatherHeader;
     var viewport = document.getElementById("viewport");
     viewport.classList.toggle("sp-shared-backdrop", current !== null && !insideWeather);
-    var sysHeader = current === "cloudtemps" ? tempsHeader : current === "cloudmonitor" ? monitorHeader : current === "cloudservices" ? servicesHeader : null;
-    var sysAnchor = current === "cloudtemps" ? tempsSettings : current === "cloudservices" ? servicesClock : monitorClock;
+    var sysHeader = current === "cloudtemps" ? tempsHeader : current === "cloudmonitor" ? monitorHeader : current === "cloudservices" ? servicesHeader : current === "systemcheck" ? pcHeader : null;
+    var sysAnchor = current === "cloudtemps" ? tempsSettings : current === "cloudservices" ? servicesClock : current === "systemcheck" ? pcSettings : monitorClock;
     var insideSystem = w >= h && sysHeader;
     var host = insideWeather ? weatherHeader : insideSystem ? sysHeader : viewport;
     if (topControls.parentNode !== host) {
@@ -119,6 +119,7 @@
     var list = activeList();
     ui.set(el, ".js-dots", list.map(function (s) { return "<i" + (s.id === def.id ? ' class="on"' : "") + "></i>"; }).join(""));
     ui.set(el, ".js-device", deviceStatus());
+    if (def.refreshDevice) def.refreshDevice(el, battery);
   }
 
   function setPill(def, state, text) {
@@ -343,7 +344,7 @@
     lastFetch[def.id] = now;
     SP.api.get(def.endpoint).then(function (res) {
       if (def.id === "weather") weatherAlarm(res);
-      if (res.data || def.id === "netmonitor" || def.id === "cloudmonitor" || def.id === "cloudservices") def.update(def.el, res.data || {}, res);
+      if (res.data || def.id === "netmonitor" || def.id === "cloudmonitor" || def.id === "cloudservices" || def.id === "systemcheck") def.update(def.el, res.data || {}, res);
       if (res.offline) {
         setPill(def, "err", "Sin actualizar · datos " + ui.ago(res.updatedAt));
         // El monitor confirma el estado de la conexión; este mensaje es solo de pantalla.
@@ -358,7 +359,7 @@
         hideToast();
       }
     }, function (err) {
-      if (def.id === "netmonitor" || def.id === "cloudmonitor" || def.id === "cloudservices") def.update(def.el, {}, {offline:true});
+      if (def.id === "netmonitor" || def.id === "cloudmonitor" || def.id === "cloudservices" || def.id === "systemcheck") def.update(def.el, {}, {offline:true});
       setPill(def, "err", err.message);
       if (def.endpoint === "weather" && err.kind !== "transport") {
         recordNotice("weather:source:" + err.message, "El tiempo: " + err.message, "weather");
@@ -738,6 +739,7 @@
   function readBattery() {
     var nat = SP.api.native();
     if (nat && nat.getBattery) { try { battery = JSON.parse(nat.getBattery()); } catch (e) { battery = null; } }
+    if (byId.systemcheck && byId.systemcheck.refreshDevice) byId.systemcheck.refreshDevice(byId.systemcheck.el, battery);
     if(!battery || typeof battery.temp!=="number" || !isFinite(battery.temp) || battery.temp<=0)return;
     var level=battery.temp>=S.phoneThermal.critical?2:battery.temp>=S.phoneThermal.warn?1:0;
     if(level!==phoneLevel){phoneLevel=level;recordNotice("phone:thermal:"+level,"Batería del celular: "+battery.temp+" °C · "+(level===2?"CRÍTICO: revisar cargador y ventilación":level===1?"Advertencia":"Normalizada"),"monitor");if(level===2&&!monitorSilent())monitorSound();}
@@ -762,7 +764,7 @@
   var notices = [];
   var noticeButton = null, noticePanel = null;
   var topControls = null, toolsButton = null, toolsPanel = null;
-  var weatherHeader = null, weatherSettings = null, tempsHeader = null, tempsSettings = null, monitorHeader = null, monitorClock = null, servicesHeader = null, servicesClock = null;
+  var weatherHeader = null, weatherSettings = null, tempsHeader = null, tempsSettings = null, monitorHeader = null, monitorClock = null, servicesHeader = null, servicesClock = null, pcHeader = null, pcSettings = null;
 
   function installTopControls() {
     topControls = document.createElement("nav");
@@ -778,6 +780,8 @@
     if (monitorHeader) monitorClock = monitorHeader.querySelector(".js-clock");
     servicesHeader = byId.cloudservices && byId.cloudservices.el.querySelector(".tp-tools");
     if (servicesHeader) servicesClock = servicesHeader.querySelector(".js-clock");
+    pcHeader = byId.systemcheck && byId.systemcheck.el.querySelector(".sc-actions");
+    if (pcHeader) pcSettings = pcHeader.querySelector(".js-open-settings");
     weatherHeader = byId.weather && byId.weather.el.querySelector(".spw-top");
     if (weatherHeader) {
       weatherSettings = weatherHeader.querySelector(".js-open-settings");

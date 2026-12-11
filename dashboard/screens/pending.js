@@ -5,10 +5,6 @@
   var ui = SP.ui, I = SP.icons;
 
   var MODULES = [
-    { id: "systemcheck", name: "SystemCheck Pro", logo: I.cpu, selIcon: I.server, selector: "Mi Equipo / PC", accent: "#4ea4f0", phase: 6,
-      tabs: ["Unidades", "Memoria", "Temperaturas", "S.M.A.R.T.", "Historial", "Ajustes"],
-      what: "Procesador, GPU, memoria RAM, unidades, temperaturas y salud S.M.A.R.T. del PC Windows.",
-      src: ["Agente ligero en Windows (agents/windows)", "LibreHardwareMonitor para sensores", "smartctl para la salud de los discos"] },
     { id: "nextcloud", name: "Nextcloud", logo: I.nextcloud, selIcon: I.cloud, selector: "Mi Nextcloud", accent: "#4ea4f0", phase: 7,
       tabs: ["Archivos", "Compartido", "Actividad", "Fotos", "Colaboración", "Ajustes"],
       what: "Almacenamiento, archivos, sincronización, dispositivos y copias de seguridad.",

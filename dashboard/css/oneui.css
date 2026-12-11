@@ -200,3 +200,40 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
   --sp-ambient:radial-gradient(ellipse at 12% 91%,#102954 0%,transparent 61%),radial-gradient(ellipse at 94% 4%,#375e97 0%,transparent 62%),#102745;
   --sp-matte:#0a1b36;--sp-card:#112b52ef;--sp-control:#244774;--sp-field:#18355d;--sp-chip:#afceff1b;--sp-top:#173760ed;--sp-popover:#102b50f8;--sp-chrome:#132e55ed;--sp-scrim:#07172ec9;--sp-accent:#b5d4ff;--sp-ink:#10284b;--sp-rim:#afcdff50;--sp-art-start:#648fca;--sp-art-end:#254879;
 }
+
+/* SmartPanel: calendario mensual a altura completa */
+@media (orientation: landscape) {
+  #stage #screen-agenda { padding-bottom: 32px; }
+  #stage #screen-agenda .ag-grid {
+    height: calc(100% - 62px);
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #stage #screen-agenda .ag-grid > .ag-card:first-child {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #stage #screen-agenda .ag-grid > .ag-card:nth-child(2) {
+    align-self: start;
+    width: 100%;
+    height: min(100%, 522px);
+  }
+  #stage #screen-agenda .ag-nav { flex: 0 0 auto; }
+  #stage #screen-agenda .ag-days {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-rows: max-content;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 7px;
+    align-items: stretch;
+  }
+  #stage #screen-agenda .ag-days > button {
+    height: auto;
+    min-height: 0;
+    min-width: 0;
+    padding: 4px;
+    font-size: 22px;
+  }
+}

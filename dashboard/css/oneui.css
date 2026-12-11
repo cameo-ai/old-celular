@@ -252,3 +252,33 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
   }
   #stage #screen-agenda .ag-grid { height: calc(100% - 54px); }
 }
+
+/* SmartPanel: pronóstico amplio y controles a la derecha */
+@media (orientation: landscape) {
+  #stage #screen-weatherforecast .wx-f2 { padding-top: 14px; }
+  #stage #screen-weatherforecast .wx-f2 .wx-top { justify-content: flex-start; gap: 11px; height: 45px; }
+  #stage #screen-weatherforecast .wx-f2 .wx-top > span:first-child { font-size: 26px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #stage #screen-weatherforecast .wx-f2 .wx-top > .js-selector { font-size: 16px; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #stage #screen-weatherforecast .wx-f2 .wx-top > .js-clock { font-size: 16px; flex: 0 0 auto; }
+  #stage #screen-weatherforecast .wx-f2 .wx-top > .js-pill { font-size: 13px; flex: 0 0 auto; white-space: nowrap; }
+  #stage #screen-weatherforecast .wx-f2 .wx-top > .sp-top-controls { position: static; flex: 0 0 auto; flex-wrap: nowrap; gap: 5px; padding: 0; background: transparent; }
+  #stage #screen-weatherforecast .wx-f2 .wx-top > .sp-top-controls > button,
+  #stage #screen-weatherforecast .wx-f2 .wx-top > .js-open-settings {
+    flex: 0 0 auto; margin: 0; min-height: 42px; font-size: 18px; padding: 7px 12px; white-space: nowrap;
+  }
+  #stage #screen-weatherforecast .wx-f2 .wx-top > .js-open-settings { display: flex; align-items: center; }
+  #stage #screen-weatherforecast .wx-f2 .wx-body { top: 69px; bottom: 30px; }
+  #stage #screen-weatherforecast .wx-f2 .wx-forecast { grid-template-rows: minmax(242px, .95fr) minmax(272px, 1.05fr); }
+  #stage #screen-weatherforecast .wx-f2 .wx-hourly .wx-tabs { float: none; justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
+  #stage #screen-weatherforecast .wx-f2 .wx-hourly .wx-tabs button { margin: 0; font-size: 13px !important; padding: 4px 6px !important; }
+  #stage #screen-weatherforecast .wx-f2 .wx-hour { font-size: 16px !important; }
+  #stage #screen-weatherforecast .wx-f2 .wx-hour > svg,
+  #stage #screen-weatherforecast .wx-f2 .wx-day > svg { width: 78px; height: 78px; max-width: 100%; transform: none; vertical-align: middle; }
+  #stage #screen-weatherforecast .wx-f2 .wx-pop { font-size: 20px; line-height: 1.15; font-weight: 720; color: #a8e7ff; }
+  #stage #screen-weatherforecast .wx-f2 .wx-week { padding-top: 12px; padding-bottom: 12px; }
+  #stage #screen-weatherforecast .wx-f2 .wx-extra { margin-top: 7px; gap: 5px; }
+  #stage #screen-weatherforecast .wx-f2 .wx-day b { font-size: 27px; }
+  #stage #screen-weatherforecast .wx-f2 .wx-day > span:not(.wx-pop) { font-size: 17px; }
+  #stage #screen-weatherforecast .wx-f2 .wx-chart { height: 82px; }
+  #stage #screen-weatherforecast .wx-f2 .wx-chart text { font-size: 23px; }
+}

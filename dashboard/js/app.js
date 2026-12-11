@@ -72,8 +72,9 @@
     var viewport = document.getElementById("viewport");
     viewport.classList.toggle("sp-shared-backdrop", current !== null && !insideWeather);
     var agendaHead = current === "agenda" && byId.agenda ? byId.agenda.el.querySelector(".ag-head") : null;
-    var sysHeader = current === "cloudtemps" ? tempsHeader : current === "cloudmonitor" ? monitorHeader : current === "cloudservices" ? servicesHeader : current === "systemcheck" ? pcHeader : agendaHead;
-    var sysAnchor = current === "cloudtemps" ? tempsSettings : current === "cloudservices" ? servicesClock : current === "systemcheck" ? pcSettings : agendaHead ? agendaHead.querySelector(".js-open-settings") : monitorClock;
+    var forecastHead = current === "weatherforecast" && byId.weatherforecast ? byId.weatherforecast.el.querySelector(".wx-f2 .wx-top") : null;
+    var sysHeader = current === "cloudtemps" ? tempsHeader : current === "cloudmonitor" ? monitorHeader : current === "cloudservices" ? servicesHeader : current === "systemcheck" ? pcHeader : agendaHead || forecastHead;
+    var sysAnchor = current === "cloudtemps" ? tempsSettings : current === "cloudservices" ? servicesClock : current === "systemcheck" ? pcSettings : agendaHead ? agendaHead.querySelector(".js-open-settings") : forecastHead ? forecastHead.querySelector(".js-open-settings") : monitorClock;
     var insideSystem = w >= h && sysHeader;
     var host = insideWeather ? weatherHeader : insideSystem ? sysHeader : viewport;
     if (topControls.parentNode !== host) {

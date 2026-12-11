@@ -148,15 +148,17 @@
     xhr.send();
   }
 
-  function drawMap(el, data) {
+  function drawMap(el, data, measuredKey) {
     var map = el.querySelector(".js-map");
     var w = map.clientWidth || 398, h = map.clientHeight || 180;
-    var key = data.latitude + "," + data.longitude;
+    var key = measuredKey || data.latitude + "," + data.longitude;
+    if (measuredKey) map.setAttribute("data-key", key);
     var c = lonLatToPx(data.longitude, data.latitude, ZOOM);
     var ox = c.x - w / 2, oy = c.y - h * 0.44;
     var tx0 = Math.floor(ox / 256), ty0 = Math.floor(oy / 256), tx1 = Math.floor((ox + w) / 256), ty1 = Math.floor((oy + h) / 256);
 
     loadRadarFrame(function (frame) {
+      if (measuredKey && map.getAttribute("data-key") !== key) return;
       var html = "", tx, ty;
       for (ty = ty0; ty <= ty1; ty++) for (tx = tx0; tx <= tx1; tx++) {
         var pos = 'style="left:' + Math.round(tx * 256 - ox) + "px;top:" + Math.round(ty * 256 - oy) + 'px"';
@@ -292,6 +294,12 @@ function naturalIcon(code,day){
     ui.set(el,".js-c-uv .side",dial(c.uv,0,11,"uv","0 — 11+"));
     ui.set(el,".js-c-prs .side",dial(c.pressure,980,1040,"#69b8ed","980 — 1040 hPa"));
   }
+  function paintForecastRadar(el,map,refreshFrame){
+    var d=el._forecastMapData,w=map.clientWidth,h=map.clientHeight;
+    if(!d||!el.classList.contains("active")||!w||!h||typeof d.latitude!=="number"||typeof d.longitude!=="number")return;
+    var key=d.latitude+","+d.longitude+"@"+w+"x"+h;
+    if(map.getAttribute("data-key")!==key||(refreshFrame&&Date.now()-radarFetchedAt>600000))drawMap(el,d,key);
+  }
   function forecastUpdate(el,d){
     if(!d||!d.current)return;themeWeather(el,d);
     var all=(d.hourly||[]).slice(0,48),page=Math.min(el._wxPage||0,Math.max(0,Math.ceil(all.length/6)-1));
@@ -308,7 +316,15 @@ function naturalIcon(code,day){
     ui.set(el,".js-large-days",(d.daily||[]).slice(0,7).map(function(day){return '<div class="wx-day">'+ui.esc((day.weekday||"").slice(0,3))+'<br>'+naturalIcon(day.code,1)+'<br><b>'+ui.num(day.max)+'°</b><span>'+ui.num(day.min)+'°</span><span class="wx-pop">'+ui.num(day.pop)+'%</span></div>';}).join(""));
     var c=d.current,t=d.today||{};
     ui.set(el,".js-extra",["Humedad "+ui.num(c.humidity)+"%","Rocío "+ui.num(c.dew_point)+"°","Visibilidad "+ui.num(c.visibility_km,1)+" km","Amanecer "+(t.sunrise||"—"),"Atardecer "+(t.sunset||"—"),"Aire "+(c.aqi_label||"—")].map(function(v){return "<span>"+ui.esc(v)+"</span>";}).join(""));
-    var map=el.querySelector(".js-map");if(map&&(map.getAttribute("data-key")!==d.latitude+","+d.longitude||Date.now()-radarFetchedAt>600000))drawMap(el,d);
+    var map=el.querySelector(".js-map");
+    if (map) {
+      el._forecastMapData = {latitude:d.latitude,longitude:d.longitude,place:d.place};
+      if (!el._forecastMapObserver && window.ResizeObserver) {
+        el._forecastMapObserver = new ResizeObserver(function(){ paintForecastRadar(el,map,false); });
+        el._forecastMapObserver.observe(map);
+      }
+      paintForecastRadar(el,map,true);
+    }
   }
 
 /* SmartPanel: tema nocturno para Tiempo actual. No cambia la API. */

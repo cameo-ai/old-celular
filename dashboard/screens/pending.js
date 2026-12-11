@@ -77,37 +77,36 @@
   };
 
   var PERF_CSS=[
-    '.np-page{padding:26px 33px;color:#f5f8ff}',
+    '.np-page{box-sizing:border-box;height:100%;overflow:auto;padding:20px 32px 32px;color:#f5f8ff}',
     '.np-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:19px}',
-    '.np-head h1{font-size:31px;letter-spacing:-.55px;margin:0 0 3px}.np-head p,.np-muted{color:#d2def0;font-size:15px}',
+    '.np-head h1{font-size:37px;letter-spacing:-.55px;margin:0 0 3px}.np-head p,.np-muted{color:#d2def0;font-size:15px}',
     '.np-meta{display:flex;align-items:center;white-space:nowrap}.np-meta>*{margin-left:14px}.np-meta .searchbox{margin-top:0;height:32px;color:#dbe8f8}',
     '.np-meta button{border:1px solid var(--sp-rim,#a5c1e233);border-radius:30px;background:var(--sp-control);color:white;min-height:40px;padding:7px 17px}',
-    '.np-status,.np-timeline,.np-totals{background:var(--sp-card,#102441e8);border:1px solid var(--sp-rim,#a5c1e233);border-radius:23px}',
-    '.np-status{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px;padding:13px 16px;min-height:102px}',
-    '.np-state{min-width:0;padding-right:9px}.np-state+.np-state{border-left:1px solid var(--sp-rim,#a5c1e233);padding-left:13px}@media(orientation:portrait){.np-status{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}.np-state:nth-child(3){border-left:0;padding-left:0}}',
-    '.np-kicker{font-size:13px;text-transform:uppercase;letter-spacing:1.1px;color:#cfdbed}',
+    '.np-timeline,.np-totals{background:var(--sp-card,#102441e8);border:1px solid var(--sp-rim,#a5c1e233);border-radius:23px}',
+    '.np-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 13px}',
+    '.np-state{min-width:0;padding:9px 10px;background:#193960a8;border:1px solid var(--sp-rim,#a5c1e233);border-radius:13px}.np-state.np-errors,.np-state.np-lan{grid-column:1/-1}',
+    '.np-kicker{margin:0;font-size:14px;color:#cfdbed}',
     '.np-status strong{display:flex;align-items:center;font-size:20px;margin:5px 0 3px;line-height:1.1;overflow-wrap:anywhere}',
     '.np-status strong:before{content:"";height:9px;width:9px;border-radius:100%;margin-right:10px;flex:none;background:#b9c9dc}',
     '.np-state[data-state=ok] strong:before{background:#79e6ad}.np-state[data-state=warn] strong:before{background:#ffd091}',
-    '.np-state small{color:#d2def0;font-size:15px}',
-    '.np-body{display:grid;grid-template-columns:2.05fr 1fr;grid-gap:16px}',
+    '.np-state small{display:block;color:#d2def0;font-size:14px;line-height:1.3;overflow-wrap:anywhere}',
+    '.np-body{display:grid;grid-template-columns:minmax(0,2.35fr) minmax(0,1fr);grid-gap:16px;align-items:start}@media(orientation:portrait){.np-body{grid-template-columns:minmax(0,1fr)}.np-head{flex-wrap:wrap}}',
     '.np-timeline,.np-totals{min-width:0;padding:20px 22px 18px}.np-body h2{font-size:23px;letter-spacing:-.25px;margin:0 0 4px}',
-    '.np-rates{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;padding:11px 0 12px;border-block:1px solid var(--sp-rim,#a5c1e233)}',
-    '.np-rates>div+div{border-left:1px solid var(--sp-rim,#a5c1e233);padding-left:20px}',
-    '.np-rates span{font-size:15px;display:block}.np-rates b{font-size:36px;font-weight:650;letter-spacing:-.5px}.np-rates small{font-size:16px;font-weight:500}',
+    '.np-rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}',
+    '.np-rates>div{padding:10px 13px;border:1px solid var(--sp-rim,#a5c1e233);border-radius:15px;background:#193960a8}.np-rates>div+div{background:#57463055}',
+    '.np-rates span{font-size:15px;display:block}.np-rates b{font-size:56px;font-weight:650;letter-spacing:-.5px}.np-rates small{font-size:16px;font-weight:500}',
     '.np-rx-color{color:#8feaff}.np-tx-color{color:#ffd38a}',
-    '.np-plot{height:168px;margin-top:7px}.np-plot svg{width:100%;height:100%;display:block;overflow:visible}',
+    '.np-plot{height:245px;margin-top:10px}.np-plot svg{width:100%;height:100%;display:block;overflow:visible}',
     '.np-empty{height:100%;display:grid;place-items:center;text-align:center;color:#d2def0;font-size:16px;background:#afc8f50b;border-radius:12px}',
-    '.np-totals dl{margin:13px 0}.np-totals dl div{padding:13px 0;border-bottom:1px solid var(--sp-rim,#a5c1e233)}',
-    '.np-totals dt{font-size:15px;color:#d2def0;margin-bottom:3px}.np-totals dd{font-size:28px;font-weight:620;margin:0}',
+    '.np-totals dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0;padding-top:10px;border-top:1px solid var(--sp-rim,#a5c1e233)}.np-totals dl div{min-width:0}',
+    '.np-totals dt{font-size:14px;color:#d2def0;margin-bottom:3px}.np-totals dd{font-size:19px;font-weight:700;overflow-wrap:anywhere;margin:0}',
     '.np-disclaimer{margin-top:16px;font-size:15px;line-height:1.35;color:#d2def0}'
   ].join("");
   function perfRender(){
-    return '<style>'+PERF_CSS+'</style><main class="np-page"><header class="np-head"><div><h1>Rendimiento de red</h1><p>Orange Pi · uso de la conexión, no un test de velocidad</p></div><div class="np-meta"><time class="js-clock"></time><span class="searchbox js-pill" role="status"><span class="js-pill-text">Conectando…</span></span><button type="button" class="js-open-settings">Ajustes</button></div></header>'+
-      '<section class="np-status" aria-label="Estado de red"><div class="np-state np-lan"><p class="np-kicker">Enlace local</p><strong>Esperando datos</strong><small></small></div><div class="np-state np-router"><p class="np-kicker">Router</p><strong>Sin medición</strong><small></small></div><div class="np-state np-internet"><p class="np-kicker">Internet · 1.1.1.1</p><strong>Sin medición</strong><small></small></div><div class="np-state np-errors"><p class="np-kicker">Interfaz · RX/TX</p><strong>Sin lectura</strong><small></small></div></section>'+
-      '<div class="np-body"><section class="np-timeline"><h2>Tráfico de la Orange Pi</h2><p class="np-muted np-window">Historial · últimos 5 min</p>'+
+    return '<style>'+PERF_CSS+'</style><main class="np-page"><header class="np-head"><div><h1>Tráfico de red</h1><p>Orange Pi · uso de la conexión, no un test de velocidad</p></div><div class="np-meta"><time class="js-clock"></time><span class="searchbox js-pill" role="status"><span class="js-pill-text">Conectando…</span></span><button type="button" class="js-open-settings">Ajustes</button></div></header>'+
+      '<div class="np-body"><section class="np-timeline"><h2>Actividad en vivo</h2><p class="np-muted np-window">Historial · últimos 5 min</p>'+
       '<div class="np-rates"><div class="np-rx-color"><span>↓ Descarga</span><b class="np-rx">—</b></div><div class="np-tx-color"><span>↑ Subida</span><b class="np-tx">—</b></div></div><div class="np-plot"><div class="np-empty">Esperando las primeras mediciones</div></div></section>'+
-      '<section class="np-totals"><h2>Datos acumulados</h2><p class="np-muted">Contadores de la interfaz principal</p><dl><div><dt>Recibidos</dt><dd class="np-total-rx">—</dd></div><div><dt>Enviados</dt><dd class="np-total-tx">—</dd></div><div><dt>Velocidad del enlace local</dt><dd class="np-speed">—</dd></div></dl><p class="np-disclaimer">La velocidad del enlace no es la velocidad de Internet.</p></section></div></main>';
+      '<section class="np-totals"><h2>Calidad de red y diagnóstico</h2><p class="np-muted">Router, Internet y errores de la interfaz</p><section class="np-status" aria-label="Estado de red"><div class="np-state np-lan"><p class="np-kicker">Enlace local</p><strong>Esperando datos</strong><small></small></div><div class="np-state np-router"><p class="np-kicker">Router</p><strong>Sin medición</strong><small></small></div><div class="np-state np-internet"><p class="np-kicker">Internet · 1.1.1.1</p><strong>Sin medición</strong><small></small></div><div class="np-state np-errors"><p class="np-kicker">Interfaz · RX/TX</p><strong>Sin lectura</strong><small></small></div></section><dl><div><dt>Recibidos</dt><dd class="np-total-rx">—</dd></div><div><dt>Enviados</dt><dd class="np-total-tx">—</dd></div><div><dt>Enlace local</dt><dd class="np-speed">—</dd></div></dl><p class="np-disclaimer">La velocidad del enlace no es la velocidad de Internet.</p></section></div></main>';
   }
   function plot(rows,now){
     if(rows.length<2)return '<div class="np-empty">'+(rows.length?"Juntando mediciones para dibujar el historial":"Todavía no hay mediciones recientes")+'</div>';

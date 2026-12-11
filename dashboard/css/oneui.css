@@ -237,3 +237,18 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
     font-size: 22px;
   }
 }
+
+/* SmartPanel: barra compacta del calendario */
+@media (orientation: landscape) {
+  #stage #screen-agenda { padding-top: 17px; }
+  #stage #screen-agenda .ag-head { justify-content: flex-start; align-items: center; gap: 10px; margin-bottom: 12px; }
+  #stage #screen-agenda .ag-head > .utility-title { flex: 1 1 auto; min-width: 0; }
+  #stage #screen-agenda .ag-head > .js-date { display: none; }
+  #stage #screen-agenda .ag-head > .sp-top-controls { position: static; flex: 0 0 auto; flex-wrap: nowrap; gap: 5px; padding: 0; background: transparent; }
+  #stage #screen-agenda .ag-head > .sp-top-controls > button,
+  #stage #screen-agenda .ag-head > .js-open-settings {
+    flex: 0 0 auto; margin: 0; min-height: 42px; font-size: 18px;
+    padding: 7px 12px; white-space: nowrap;
+  }
+  #stage #screen-agenda .ag-grid { height: calc(100% - 54px); }
+}

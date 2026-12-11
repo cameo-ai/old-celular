@@ -28,12 +28,75 @@
       '</section>');
   }
 
+  var temperaturesStyle=[
+    '#stage #screen-cloudtemps .tp-page{height:100%;min-height:0;display:flex;flex-direction:column;color:#f5f9ff;font-variant-numeric:tabular-nums}',
+    '.tp-head{height:132px;flex:none;padding:23px 34px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--sp-rim,#b2d3ff42);gap:20px}',
+    '.tp-title{display:flex;align-items:center;min-width:0;gap:22px}.tp-mark{display:grid;place-items:center;width:59px;height:59px;flex:none;border-radius:19px;background:var(--sp-control,#23446e)}',
+    '.tp-mark svg{width:34px;height:34px}.tp-title h1{font-size:37px;line-height:1.07;letter-spacing:-.6px;margin:0 0 6px}.tp-count{font-size:21px;color:#d7e7fa;white-space:nowrap}',
+    '.tp-tools{display:flex;align-items:center;gap:13px;white-space:nowrap}.tp-tools time{font-size:21px;font-weight:650;border-left:1px solid var(--sp-rim,#b2d3ff75);padding-left:17px;margin-left:4px}',
+    '#stage #screen-cloudtemps .tp-tools .js-open-settings{font:inherit;font-size:20px;font-weight:630;border:1px solid var(--sp-rim,#b2d3ff62);background:#0a234749;min-height:49px;white-space:nowrap;padding:8px 17px}',
+    '.tp-tools .js-open-settings svg{width:20px;height:20px;vertical-align:-4px;margin-right:5px}',
+    '#stage #screen-cloudtemps .tp-tools .sp-top-controls{position:static;flex-wrap:nowrap;margin:0;padding:0}',
+    '#stage #screen-cloudtemps .tp-tools .sp-top-controls>button{background:#0a234749!important;border:1px solid var(--sp-rim,#b2d3ff62)!important;margin:0 4px;color:#f5f9ff!important;font-size:20px!important;min-height:50px;padding:7px 17px!important}',
+    '.tp-page>.searchbox{margin:0 33px 0 auto}.tp-page>.searchbox:not(.warn):not(.err){display:none}',
+    '.tp-content{display:grid;grid-template-columns:minmax(0,30.3fr) minmax(0,69.7fr);grid-gap:18px;padding:37px 26px 61px;flex:1;min-height:0}',
+    '.tp-card{border:1px solid var(--sp-rim,#9bbff066);border-radius:26px;background:var(--sp-card,#152c50e9);min-width:0;min-height:0}',
+    '.tp-hero{padding:36px 31px 30px;display:flex;flex-direction:column;justify-content:space-between}',
+    '.tp-eyebrow{color:#d9e9fa;font-size:21px;line-height:1.1;letter-spacing:.7px;font-weight:720;text-transform:uppercase}',
+    '.tp-value{margin:23px 0 8px;color:#a9f5ff;font-size:clamp(70px,6.55vw,114px);font-weight:720;line-height:1.12;letter-spacing:-.055em;white-space:nowrap}.tp-value small{font-size:.77em;font-weight:650;letter-spacing:-.035em}',
+    '.tp-hot-name{font-size:40px;font-weight:680;overflow-wrap:anywhere}.tp-facts{padding-top:27px;border-top:1px solid var(--sp-rim,#b2d3ff82);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:0}',
+    '.tp-facts div+div{border-left:1px solid var(--sp-rim,#b2d3ff62);padding-left:20px}.tp-facts dt{font-size:20px;color:#d8e8f9;margin:0 0 8px}.tp-facts dd{font-size:32px;margin:0;font-weight:695;white-space:nowrap}',
+    '.tp-board{padding:22px 17px 24px;display:flex;flex-direction:column}.tp-board h2{font-size:31px;line-height:1.12;margin:0 8px 22px;letter-spacing:-.35px}',
+    '.tp-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;align-items:stretch;min-height:0;flex:1;overflow:auto}',
+    '.tp-group{min-width:0;border:1px solid var(--sp-rim,#a6caff4f);border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#8dbaf110,#9cc2fa03);min-height:100%;margin:0}',
+    '.tp-group h3{display:flex;align-items:center;gap:12px;margin:0;padding:20px 15px;background:var(--sp-chip,#94bcff19);font-size:23px;border-bottom:1px solid var(--sp-rim,#9bbff036);overflow-wrap:anywhere}',
+    '.tp-group h3 svg{width:31px;height:31px;flex:none}.tp-group dl{margin:0 15px 11px}.tp-reading{min-height:70px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--sp-rim,#b4d0f559)}',
+    '.tp-reading dt{color:#e5effc;font-size:19px;overflow-wrap:anywhere;min-width:0}.tp-reading dd{margin:0;font-size:20px;font-weight:680;white-space:nowrap}.tp-reading .tp-urgent{color:#ffb8ad}.tp-value.tp-urgent{color:#ffb8ad}',
+    '.tp-empty{grid-column:1/-1;align-self:center;text-align:center;color:#d7e7fa;font-size:21px;padding:22px}',
+    '@media(max-width:1279px){.tp-value{font-size:92px}}',
+    '@media(orientation:portrait){.tp-head{height:111px}.tp-content{padding-top:26px;padding-bottom:40px}}'
+  ].join("");
   function renderTemperatures() {
-    return monitorShell("Temperaturas", I.therm,
-      '<section class="cm-view cm-thermal" aria-label="Temperaturas de la Orange Pi">' +
-        '<section class="panel"><h2>Temperaturas</h2><p class="cm-caption">Sensores de la Orange Pi · ordenados de mayor a menor</p><div class="js-temps"><p>Consultando sensores…</p></div></section>' +
-      '</section>');
+    return '<style>'+temperaturesStyle+'</style><main class="tp-page" aria-label="Temperaturas de la Orange Pi">'+
+      '<header class="tp-head"><div class="tp-title"><span class="tp-mark" aria-hidden="true">'+I.therm+'</span><div><h1>Temperaturas</h1><p class="tp-count">Orange Pi · Consultando sensores</p></div></div>'+
+      '<div class="tp-tools"><button class="js-open-settings" type="button">'+(I.gear||I.settings||"")+'Ajustes</button><time class="js-clock"></time></div></header>'+
+      '<span class="searchbox js-pill tp-stale" role="status"><span class="js-pill-text">Consultando…</span></span>'+
+      '<div class="tp-content"><section class="tp-card tp-hero" aria-label="Resumen de sensores"><div><h2 class="tp-eyebrow">Sensor más caliente</h2><div class="tp-value">—</div><p class="tp-hot-name"></p></div>'+
+      '<dl class="tp-facts"><div><dt>Mínima</dt><dd class="tp-min">—</dd></div><div><dt>Diferencia</dt><dd class="tp-delta">—</dd></div></dl></section>'+
+      '<section class="tp-card tp-board"><h2>Sensores por componente</h2><div class="tp-groups"><p class="tp-empty">Consultando sensores…</p></div></section></div></main>';
   }
+
+  var knownSensors={
+    bigcore0_thermal:["CPU Big 0","Procesador",0],bigcore1_thermal:["CPU Big 1","Procesador",1],littlecore_thermal:["CPU Little","Procesador",2],
+    soc_thermal:["SoC","Placa",0],center_thermal:["Centro","Placa",1],gpu_thermal:["GPU Mali","Aceleradores",0],npu_thermal:["NPU","Aceleradores",1],nvme:["NVMe","Almacenamiento",0]
+  };
+  function tempNumber(v){return v.toFixed(1).replace(".",",");}
+  function temperaturesUpdate(el,d,res) {
+    var sensors=(Array.isArray(d.temperatures)?d.temperatures:[]).filter(function(t){return t&&typeof t.celsius==="number"&&isFinite(t.celsius);}).map(function(t){
+      var chip=typeof t.chip==="string"?t.chip.toLowerCase():"";
+      var known=Object.prototype.hasOwnProperty.call(knownSensors,chip)?knownSensors[chip]:null;
+      var label=typeof t.sensor==="string"&&t.sensor.trim()?t.sensor.trim():t.chip||"Sensor";
+      var group=known?known[1]:/nvme|ssd|sata|drivetemp/.test(chip)?"Almacenamiento":/cpu|core/.test(chip)?"Procesador":/gpu|npu/.test(chip)?"Aceleradores":"Otros";
+      return {v:t.celsius,label:known?known[0]:label,group:group,order:known?known[2]:99,urgent:t.celsius>=(group==="Almacenamiento"?75:80)};
+    }).sort(function(a,b){return b.v-a.v;});
+    var count=el.querySelector(".tp-count"),hot=sensors[0],min=sensors[sensors.length-1];
+    var stale=res&&(res.offline||res.stale), total=sensors.length;
+    count.textContent="Orange Pi · "+total+(total===1?" sensor":" sensores")+(stale?" · Última lectura":"");
+    ui.set(el,".tp-value",hot?tempNumber(hot.v)+' <small>°C</small>':"—");
+    el.querySelector(".tp-value").classList.toggle("tp-urgent",!!(hot&&hot.urgent));
+    el.querySelector(".tp-hot-name").textContent=hot?hot.label:"";
+    ui.set(el,".tp-min",min?tempNumber(min.v)+" °C":"—");
+    ui.set(el,".tp-delta",total>1?tempNumber(hot.v-min.v)+" °C":"—");
+    var groups=["Procesador","Placa","Aceleradores","Almacenamiento","Otros"].map(function(g){
+      var rows=sensors.slice(1).filter(function(t){return t.group===g;}).sort(function(a,b){return a.order-b.order||b.v-a.v;});
+      if(!rows.length)return "";
+      return '<section class="tp-group"><h3>'+I.cpu+g+'</h3><dl>'+rows.map(function(t){
+        return '<div class="tp-reading"><dt>'+ui.esc(t.label)+'</dt><dd'+(t.urgent?' class="tp-urgent"':'')+'>'+tempNumber(t.v)+' °C</dd></div>';
+      }).join("")+'</dl></section>';
+    }).join("");
+    ui.set(el,".tp-groups",groups||'<p class="tp-empty">'+(total?"No se detectaron otros sensores":"No hay lecturas disponibles")+'</p>');
+  }
+
 
   function row(icon, title, sub, pct, right) {
     var critical=title==="Procesador"?95:90, warning=title==="Procesador"?85:80;
@@ -82,14 +145,6 @@
       "");
     ui.set(el, ".js-foot", !allOk ? "Hay servicios detenidos. Revisa el servidor." : up === svcs.length ? "Servicios vigilados: todos operativos." : "Servidor en línea. Algunos servicios no se pudieron consultar.");
 
-    if(el.id==="screen-cloudtemps"){
-    ui.set(el, ".js-temps", temps.length ? temps.map(function (t) {
-      var pct = Math.min(100, Math.max(0, t.celsius / 90 * 100));
-      return '<div class="temp-row"><span class="n">' + ui.esc(({soc_thermal:"SoC",bigcore0_thermal:"CPU Big 0",bigcore1_thermal:"CPU Big 1",littlecore_thermal:"CPU Little",center_thermal:"Centro",gpu_thermal:"GPU Mali",npu_thermal:"NPU",nvme:"NVMe"})[t.chip] || t.sensor) + '</span><span class="bar"><b style="width:' + pct.toFixed(0) + "%" +
-        (t.celsius >= (t.chip==="nvme"?75:80) ? ";background:var(--red)" : t.celsius >= 65 ? ";background:var(--yellow)" : "") + '"></b></span><span class="v">' + ui.num(t.celsius, 1) + "°C</span></div>";
-    }).join("") : '<p class="c-dim" style="margin-top:12px">Este equipo no expone sensores de temperatura.</p>');
-      return;
-    }
 
     ui.set(el, ".js-res",
       row(I.cpu, "Procesador", d.cpu.cores + " núcleos" + (d.cpu.freq_mhz ? " · " + d.cpu.freq_mhz + " MHz" : ""), d.cpu.percent, '<span class="ok">' + ui.num(d.cpu.percent) + "%</span><br>CPU") +
@@ -135,7 +190,7 @@
   SP.registerScreen({id:"cloudservices",name:"Servicios Orange Pi",accent:"#4fd6e6",endpoint:"system",refreshMs:5000,render:servicesRender,update:servicesUpdate});
   SP.registerScreen({
     id: "cloudtemps", name: "Temperaturas", accent: "#4fd6e6",
-    endpoint: "system", refreshMs: 5000, render: renderTemperatures, update: update
+    endpoint: "system", refreshMs: 5000, render: renderTemperatures, update: temperaturesUpdate
   });
   SP.registerScreen({
     id: "cloudmonitor", name: "CloudMonitor Pro", accent: "#4fd6e6",

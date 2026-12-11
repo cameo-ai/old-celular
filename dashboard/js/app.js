@@ -70,19 +70,20 @@
     var insideWeather = current === "weather" && weatherHeader;
     var viewport = document.getElementById("viewport");
     viewport.classList.toggle("sp-shared-backdrop", current !== null && !insideWeather);
-    var host = insideWeather ? weatherHeader : viewport;
+    var insideTemps = current === "cloudtemps" && w >= h && tempsHeader;
+    var host = insideWeather ? weatherHeader : insideTemps ? tempsHeader : viewport;
     if (topControls.parentNode !== host) {
-      if (insideWeather) host.insertBefore(topControls, weatherSettings);
+      if (insideWeather || insideTemps) host.insertBefore(topControls, insideWeather ? weatherSettings : tempsSettings);
       else host.appendChild(topControls);
     }
-    var inset = insideWeather ? 0 : topControls.offsetHeight;
+    var inset = insideWeather || insideTemps ? 0 : topControls.offsetHeight;
     var k = Math.min(w / 1280, Math.max(1, h - inset) / 720);
     var logicalWidth = w / k;
     stage.style.width = logicalWidth + "px";
     var free = Math.max(0, h - inset - 720 * k);
     var offset = Math.max(0, Math.min(free, free / 2 + shift.y));
     var ox = shift.x, oy = inset + offset;
-    topControls.style.top = insideWeather ? "" : offset.toFixed(1) + "px";
+    topControls.style.top = insideWeather || insideTemps ? "" : offset.toFixed(1) + "px";
     if (insideWeather) {
       weatherHeader.style.setProperty("--weather-control-height", Math.max(44, 36 / k) + "px");
       weatherHeader.style.setProperty("--weather-control-text", Math.max(15, 12 / k) + "px");
@@ -749,7 +750,7 @@
   var notices = [];
   var noticeButton = null, noticePanel = null;
   var topControls = null, toolsButton = null, toolsPanel = null;
-  var weatherHeader = null, weatherSettings = null;
+  var weatherHeader = null, weatherSettings = null, tempsHeader = null, tempsSettings = null;
 
   function installTopControls() {
     topControls = document.createElement("nav");
@@ -759,6 +760,8 @@
       topControls.appendChild(button);
     });
     document.getElementById("viewport").appendChild(topControls);
+    tempsHeader = byId.cloudtemps && byId.cloudtemps.el.querySelector(".tp-tools");
+    if (tempsHeader) tempsSettings = tempsHeader.querySelector(".js-open-settings");
     weatherHeader = byId.weather && byId.weather.el.querySelector(".spw-top");
     if (weatherHeader) {
       weatherSettings = weatherHeader.querySelector(".js-open-settings");

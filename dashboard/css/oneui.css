@@ -194,3 +194,9 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
   background:rgba(9,31,58,.24)!important;
   border-color:rgba(227,242,255,.38)!important;
 }
+
+/* Night endpoint for the twilight palette shared by the secondary screens. */
+:root[data-sp-light="night"]{
+  --sp-ambient:radial-gradient(ellipse at 12% 91%,#102954 0%,transparent 61%),radial-gradient(ellipse at 94% 4%,#375e97 0%,transparent 62%),#102745;
+  --sp-matte:#0a1b36;--sp-card:#112b52ef;--sp-control:#244774;--sp-field:#18355d;--sp-chip:#afceff1b;--sp-top:#173760ed;--sp-popover:#102b50f8;--sp-chrome:#132e55ed;--sp-scrim:#07172ec9;--sp-accent:#b5d4ff;--sp-ink:#10284b;--sp-rim:#afcdff50;--sp-art-start:#648fca;--sp-art-end:#254879;
+}

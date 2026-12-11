@@ -632,9 +632,31 @@ function samsungWeather(SP, CSS) {
     return {phase:day?"day":"night",mix:null};
   }
 
-  function paintPanelLight(light){
-    if(document.documentElement.getAttribute("data-sp-light")!==light)
-      document.documentElement.setAttribute("data-sp-light",light);
+  var panelTwilightColors = [["matte","#373753","#0a1b36"],["card","#3b3757ef","#112b52ef"],["control","#554e77","#244774"],["field","#413b62","#18355d"],["chip","#ead4ff1b","#afceff1b"],["top","#473e64ed","#173760ed"],["popover","#413959f8","#102b50f8"],["chrome","#483f64ed","#132e55ed"],["scrim","#231d38c9","#07172ec9"],["accent","#edd0e7","#b5d4ff"],["ink","#392942","#10284b"],["rim","#e7c8ff50","#afcdff50"],["art-start","#b182a9","#648fca"],["art-end","#4e4b77","#254879"]], panelSky = [["#84536e","#102954"],["#555a81","#375e97"],["#3a395a","#102745"]], lastPanelMix = null;
+  function blueProgress(mix){return 1-Math.pow(1-mix,2.65);}
+  function panelColor(a,b,p){
+    var out=[];
+    for(var i=1;i<a.length;i+=2){
+      var x=parseInt(a.slice(i,i+2),16),y=parseInt(b.slice(i,i+2),16);
+      out.push(Math.round(x+(y-x)*p));
+    }
+    return out.length===4?"rgba("+out.slice(0,3).join(",")+","+(out[3]/255).toFixed(3)+")":"rgb("+out.join(",")+")";
+  }
+  function paintPanelLight(light,mix){
+    var doc=document.documentElement, p=light==="dusk"&&typeof mix==="number"&&mix>0?blueProgress(mix):null;
+    if(doc.getAttribute("data-sp-light")!==light)doc.setAttribute("data-sp-light",light);
+    if(p===lastPanelMix)return;
+    lastPanelMix=p;
+    panelTwilightColors.forEach(function(x){
+      var name="--sp-"+x[0];
+      if(p===null)doc.style.removeProperty(name);
+      else doc.style.setProperty(name,panelColor(x[1],x[2],p));
+    });
+    if(p===null)doc.style.removeProperty("--sp-ambient");
+    else {
+      var c=panelSky.map(function(x){return panelColor(x[0],x[1],p);});
+      doc.style.setProperty("--sp-ambient","radial-gradient(ellipse at 12% 91%,"+c[0]+" 0%,transparent 61%),radial-gradient(ellipse at 94% 4%,"+c[1]+" 0%,transparent 62%),"+c[2]);
+    }
   }
 
   function paintClockFallback(){
@@ -671,7 +693,7 @@ function samsungWeather(SP, CSS) {
     if(scene.mix!==null){
       root.style.setProperty("--spw-night-mix",scene.mix.toFixed(4));
       // Blue tones arrive earlier than the full drop in light.
-      root.style.setProperty("--spw-cloud-blue", (1-Math.pow(1-scene.mix,2.65)).toFixed(4));
+      root.style.setProperty("--spw-cloud-blue", blueProgress(scene.mix).toFixed(4));
       root.style.setProperty("--spw-cloud-glow", (1+.38*(1-scene.mix)).toFixed(4));
       root.setAttribute("data-twilight","");
     }else if(root.hasAttribute("data-twilight")){
@@ -681,7 +703,7 @@ function samsungWeather(SP, CSS) {
       root.style.removeProperty("--spw-cloud-glow");
     }
     var sky=code===0?"clear":code===45||code===48?"fog":code>=51?"rain":code===3?"overcast":"cloud";
-    if(panelStage&&panelStage.contains(root))paintPanelLight(light);
+    if(panelStage&&panelStage.contains(root))paintPanelLight(light,scene.mix);
     if(root.getAttribute("data-light")!==light)root.setAttribute("data-light",light);
     root.setAttribute("data-sky",sky);
     root.setAttribute("data-clouds",typeof code==="number"&&code>=1&&sky!=="fog"?"on":"off");

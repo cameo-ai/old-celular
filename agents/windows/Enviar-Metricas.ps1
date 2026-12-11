@@ -1,4 +1,9 @@
-param([switch]$SoloPrueba)
+[CmdletBinding(DefaultParameterSetName='Manual')]
+param(
+    [Parameter(ParameterSetName='Prueba', Mandatory=$true)][switch]$SoloPrueba,
+    [Parameter(ParameterSetName='Configurar', Mandatory=$true)][switch]$ConfigurarInicio,
+    [Parameter(ParameterSetName='Fondo', Mandatory=$true)][switch]$EnSegundoPlano
+)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -88,7 +93,22 @@ if ($SoloPrueba) {
     Read-Metrics | ConvertTo-Json -Compress
     return
 }
-$address = Read-Host 'Direccion local de SmartPanel, con puerto (ej. http://192.168.1.10:8765)'
+$taskName = 'SmartPanel-Windows-Telemetria'
+if ($ConfigurarInicio -or $EnSegundoPlano) {
+    if ($env:OS -ne 'Windows_NT') { throw 'El inicio automatico requiere Windows.' }
+    $homeAgent = Join-Path $env:LOCALAPPDATA 'SmartPanelWindows'
+    $cfgPath = Join-Path $homeAgent 'config.json'
+    $installed = Join-Path $homeAgent 'Enviar-Metricas.ps1'
+    $statusPath = Join-Path $homeAgent 'estado.txt'
+}
+
+if ($EnSegundoPlano) {
+    $cfg = Get-Content -LiteralPath $cfgPath -Raw | ConvertFrom-Json
+    $address = [string]$cfg.address
+    $hidden = ConvertTo-SecureString -String $cfg.protected_key
+} else {
+    $address = Read-Host 'Direccion local de SmartPanel, con puerto (ej. http://192.168.1.10:8765)'
+}
 try { $base = [uri]$address } catch { throw 'Direccion no valida.' }
 if (!$base.IsAbsoluteUri -or $base.Scheme -notin @('http','https') -or $base.AbsolutePath -ne '/' -or $base.UserInfo -or $base.Query -or $base.Fragment) {
     throw 'Usa la raiz local de SmartPanel con el puerto, sin rutas ni credenciales.'
@@ -101,37 +121,97 @@ $b = $ip.GetAddressBytes()
 if (!($b[0] -eq 10 -or ($b[0] -eq 192 -and $b[1] -eq 168) -or ($b[0] -eq 172 -and $b[1] -ge 16 -and $b[1] -le 31) -or ($b[0] -eq 100 -and $b[1] -ge 64 -and $b[1] -le 127))) {
     throw 'Por seguridad se acepta solo una direccion local o de Tailscale.'
 }
-$hidden = Read-Host 'Clave del agente Windows (no es el codigo del panel)' -AsSecureString
+if (!$EnSegundoPlano) {
+    $hidden = Read-Host 'Clave del agente Windows (no es el codigo del panel)' -AsSecureString
+}
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($hidden)
-try { $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr).Trim() }
-finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr); $hidden.Dispose() }
-if ($key -cnotmatch '^[a-f0-9]{64}$') { throw 'La clave no tiene el formato esperado.' }
+try {
+    $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr).Trim()
+    if ($key -cnotmatch '^[a-f0-9]{64}$') { throw 'La clave no tiene el formato esperado.' }
+    if ($ConfigurarInicio) {
+        # With no supplied encryption key, Windows uses DPAPI for this Windows user.
+        $encrypted = ConvertFrom-SecureString -SecureString $hidden
+    }
+} finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr); $hidden.Dispose() }
+
 $signer = New-Object System.Security.Cryptography.HMACSHA256
 $signer.Key = $Utf8.GetBytes($key)
 Remove-Variable key
 $uri = [uri]::new($base,'/api/pc/telemetry')
-Write-Host 'Enviando solo lecturas. Ctrl+C para detener.'
+
+function Send-Metrics {
+    $metrics = Read-Metrics
+    $body = $metrics | ConvertTo-Json -Compress
+    $stamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds().ToString($Invariant)
+    $mac = [BitConverter]::ToString($signer.ComputeHash($Utf8.GetBytes($stamp + "`n" + $body))).Replace('-','').ToLowerInvariant()
+    $headers = @{'X-SmartPanel-Time'=$stamp;'X-SmartPanel-Signature'=$mac}
+    $null = Invoke-RestMethod -Uri $uri -Method Post -ContentType 'application/json; charset=utf-8' -Headers $headers -Body ($Utf8.GetBytes($body)) -TimeoutSec 8 -MaximumRedirection 0
+}
+
+function Get-SendError($failure) {
+    $response = $failure.Exception.Response
+    $code = if ($response) { [int]$response.StatusCode } else { 0 }
+    switch ($code) {
+        401 { 'Revisa la clave y la hora de ambos equipos.' }
+        403 { 'La Orange Pi no admite solicitudes desde esta red.' }
+        422 { 'El PC no entrego una muestra valida.' }
+        503 { 'La Orange Pi no tiene habilitado el agente Windows.' }
+        default { 'No se pudo enviar. Revisa que SmartPanel abra en esa direccion.' }
+    }
+}
+
 try {
+    if ($ConfigurarInicio) {
+        try { Send-Metrics } catch { throw ('No se configuro el inicio automatico. ' + (Get-SendError $_)) }
+        $null = New-Item -Path $homeAgent -ItemType Directory -Force
+        if (![string]::Equals($PSCommandPath, $installed, [StringComparison]::OrdinalIgnoreCase)) {
+            Copy-Item -LiteralPath $PSCommandPath -Destination $installed -Force
+        }
+        @{address=$base.AbsoluteUri; protected_key=$encrypted} |
+            ConvertTo-Json -Compress | Set-Content -LiteralPath $cfgPath -Encoding UTF8
+
+        $who = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+        $exePath = Join-Path $PSHOME 'powershell.exe'
+        $argLine = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "' + $installed + '" -EnSegundoPlano'
+        $action = New-ScheduledTaskAction -Execute $exePath -Argument $argLine
+        $trigger = New-ScheduledTaskTrigger -AtLogOn -User $who
+        $principal = New-ScheduledTaskPrincipal -UserId $who -LogonType Interactive -RunLevel Limited
+        $options = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
+        if (Get-ScheduledTask -TaskName $taskName -TaskPath '\' -ErrorAction SilentlyContinue) {
+            Stop-ScheduledTask -TaskName $taskName -TaskPath '\' -ErrorAction SilentlyContinue
+        }
+        $null = Register-ScheduledTask -TaskName $taskName -TaskPath '\' -Action $action -Trigger $trigger -Principal $principal -Settings $options -Description 'Envia solo lecturas de hardware a tu SmartPanel local.' -Force
+        Remove-Item -LiteralPath $statusPath -ErrorAction SilentlyContinue
+        Start-ScheduledTask -TaskName $taskName -TaskPath '\'
+        for ($i=0; $i -lt 35; $i++) {
+            Start-Sleep -Seconds 1
+            if (Test-Path -LiteralPath $statusPath) {
+                $state = Get-Content -LiteralPath $statusPath -Raw -ErrorAction SilentlyContinue
+                if ($state -like 'LISTO-OK:*') {
+                    Write-Host 'LISTO-OK: SmartPanel envio una muestra en segundo plano'
+                    return
+                }
+            }
+        }
+        $task = Get-ScheduledTask -TaskName $taskName -TaskPath '\'
+        $info = Get-ScheduledTaskInfo -TaskName $taskName -TaskPath '\'
+        Write-Warning "Inicio automatico registrado, sin muestra aun. Estado: $($task.State). Ultimo resultado: $($info.LastTaskResult)."
+        if ($state) { Write-Warning $state.Trim() }
+        return
+    }
+    if (!$EnSegundoPlano) { Write-Host 'Enviando solo lecturas. Ctrl+C para detener.' }
     while ($true) {
         try {
-            $metrics = Read-Metrics
-            $body = $metrics | ConvertTo-Json -Compress
-            $stamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds().ToString($Invariant)
-            $mac = [BitConverter]::ToString($signer.ComputeHash($Utf8.GetBytes($stamp + "`n" + $body))).Replace('-','').ToLowerInvariant()
-            $headers=@{'X-SmartPanel-Time'=$stamp;'X-SmartPanel-Signature'=$mac}
-            $null = Invoke-RestMethod -Uri $uri -Method Post -ContentType 'application/json; charset=utf-8' -Headers $headers -Body ($Utf8.GetBytes($body)) -TimeoutSec 8 -MaximumRedirection 0
-            Write-Host ("LISTO-OK: muestra enviada (" + (Get-Date -Format 'HH:mm:ss') + ")")
+            Send-Metrics
+            $line = "LISTO-OK: muestra enviada (" + (Get-Date -Format 'HH:mm:ss') + ")"
         } catch {
-            $response = $_.Exception.Response
-            $code = if ($response) { [int]$response.StatusCode } else { 0 }
-            $note = switch ($code) {
-                401 { 'Revisa la clave y la hora de ambos equipos.' }
-                403 { 'La Orange Pi no admite solicitudes desde esta red.' }
-                422 { 'El PC no entrego una muestra valida.' }
-                503 { 'La Orange Pi no tiene habilitado el agente Windows.' }
-                default { 'No se pudo enviar. Revisa que SmartPanel abra en esa direccion.' }
-            }
-            Write-Warning $note
+            $line = Get-SendError $_
+            if (!$EnSegundoPlano) { Write-Warning $line }
+        }
+        if ($EnSegundoPlano) {
+            try { Set-Content -LiteralPath $statusPath -Value $line -Encoding UTF8 } catch {}
+        } elseif ($line -like 'LISTO-OK:*') {
+            Write-Host $line
         }
         Start-Sleep -Seconds 15
     }

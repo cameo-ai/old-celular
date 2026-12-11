@@ -28,6 +28,8 @@
     '@media(orientation:portrait){.cm-body{padding-bottom:44px;gap:20px}}'
   ].join("");
 
+  monitorStyle += "\n#screen-cloudmonitor .cm-bottom h2{font-size:30px}\n#screen-cloudmonitor .cm-bottom dt{font-size:24px;line-height:1.14}\n#screen-cloudmonitor .cm-bottom dd{font-size:54px;line-height:1.22}\n#screen-cloudmonitor .cm-bottom .cm-totals{font-size:46px}\n#screen-cloudmonitor .cm-bottom .cm-os{font-size:25px;line-height:1.19}\n@media(max-width:1300px){\n  #screen-cloudmonitor .cm-bottom h2{font-size:27px}\n  #screen-cloudmonitor .cm-bottom dt{font-size:21px}\n  #screen-cloudmonitor .cm-bottom dd{font-size:44px}\n  #screen-cloudmonitor .cm-bottom .cm-totals{font-size:37px}\n  #screen-cloudmonitor .cm-bottom .cm-os{font-size:23px}\n}";
+
   function monitorMetric(icon,title,key){
     return '<section class="cm-card"><h2>'+icon+title+'</h2><p class="cm-metric cm-'+key+'">—</p><p class="cm-detail cm-'+key+'-detail"></p></section>';
   }
@@ -191,6 +193,8 @@
     '.ss-dialog-row b,.ss-dialog-row span{overflow-wrap:anywhere}.ss-dialog-row span:last-child{text-align:right}.ss-dialog-row [data-level=error]{color:#ffc0b9}.ss-dialog-row [data-level=ok]{color:#88edb2}.ss-dialog-row [data-level=warn]{color:#ffdc9e}',
     '@media(orientation:portrait){.ss-page .tp-head{height:101px}.ss-body{padding-bottom:36px}}'
   ].join("");
+
+  servicesStyle += "\n#screen-cloudservices .tp-title h1{font-size:43px}\n#screen-cloudservices .tp-count{font-size:23px}\n#screen-cloudservices .ss-overview h2{font-size:34px}\n#screen-cloudservices .ss-overview p{font-size:21px}\n#screen-cloudservices .ss-num b{font-size:56px}\n#screen-cloudservices .ss-num small{font-size:22px}\n#screen-cloudservices .ss-attention p{font-size:23px}\n#screen-cloudservices .ss-attention button,#screen-cloudservices .ss-dialog button{font-size:20px}\n#screen-cloudservices .ss-card-head strong{font-size:25px}\n#screen-cloudservices .ss-ratio b{font-size:50px}\n#screen-cloudservices .ss-ratio small{font-size:29px}\n#screen-cloudservices .ss-help{font-size:20px}\n#screen-cloudservices .ss-dialog h2{font-size:31px}\n#screen-cloudservices .ss-dialog-row{font-size:24px;min-height:62px}\n";
 
   function servicesRender(){
     function number(kind,label){return '<div class="ss-num"><b data-kind="'+kind+'">—</b><small>'+label+'</small></div>';}

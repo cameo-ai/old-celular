@@ -320,3 +320,47 @@ body{font-family:Roboto,"Inter","Segoe UI",sans-serif}#stage,#viewport{backgroun
   position:absolute; bottom:0; left:0; right:0; padding:7px 10px; background:#102233e8; font-size:13px;
 }
 .wx-radar-full .map .attr { display:block; }
+
+/* SmartPanel: calendario con cuadrícula, próxima cita y formulario claro */
+#stage #screen-agenda .ag-title { display:flex; flex:1 1 auto; min-width:0; flex-direction:column; gap:2px; }
+#stage #screen-agenda .ag-title .utility-title { margin:0; font-size:34px; line-height:1.05; }
+#stage #screen-agenda .ag-title .js-date { display:block; font-size:18px; color:var(--text-2,#c4d8ef); }
+#stage #screen-agenda .ag-head { min-height:61px; }
+#stage #screen-agenda .ag-card { border-radius:20px; background:var(--sp-card,#152c4deb); border-color:#a4c5ee50; }
+#stage #screen-agenda .ag-nav { gap:10px; }
+#stage #screen-agenda .ag-month { font-size:27px; font-weight:700; }
+#stage #screen-agenda .ag-days > :nth-child(-n+7) { padding:3px 0; color:#c8daee; }
+#stage #screen-agenda .ag-days > button:not(.today):not(.has-event):not(.selected) { background:var(--sp-field,#193960); }
+#stage #screen-agenda .ag-days > button,
+#stage #screen-agenda .ag-adjacent { border-radius:12px; border:1px solid #a4c5ee4f; }
+#stage #screen-agenda .ag-days > button { font-weight:650; }
+#stage #screen-agenda .ag-adjacent { display:grid; place-items:center; font-size:19px; color:#b5c9df; background:#132c4d55; opacity:.65; }
+#stage #screen-agenda .ag-date { text-transform:capitalize; margin-bottom:4px; }
+#stage #screen-agenda .ag-google-status { margin:0 0 9px; color:#c4d8ef; }
+#stage #screen-agenda .ag-list { max-height:142px; overflow:auto; }
+#stage #screen-agenda .ag-list > p { margin:0; padding:10px 12px; color:#d1e2f5; background:#28466d7a; border-radius:10px; }
+#stage #screen-agenda .ag-upcoming[hidden] { display:none; }
+#stage #screen-agenda .ag-upcoming { margin-top:12px; }
+#stage #screen-agenda .ag-upcoming > b { display:block; font-size:17px; margin-bottom:4px; }
+#stage #screen-agenda .ag-upcoming .ag-upcoming-jump { width:100%; display:flex; align-items:baseline; justify-content:space-between; gap:7px; text-align:left; border-radius:11px; border:1px solid #a4c5ee4f; padding:8px 11px; }
+#stage #screen-agenda .ag-upcoming-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; }
+#stage #screen-agenda .ag-upcoming-when { color:#d6e8f6; white-space:nowrap; }
+#stage #screen-agenda .ag-form { border-top:1px solid #a4c5ee4f; padding-top:11px; margin-top:12px; }
+#stage #screen-agenda .ag-form h2 { margin-bottom:5px; }
+#stage #screen-agenda .ag-form-row { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+#stage #screen-agenda .ag-form-row .ag-add { margin-left:auto; border-radius:10px; padding-inline:16px; }
+#stage #screen-agenda .ag-status { margin:5px 0 0; }
+@media (orientation:landscape) {
+  #stage #screen-agenda .ag-grid { height:calc(100% - 74px); }
+  #stage #screen-agenda .ag-grid > .ag-card:nth-child(2) { height:100%; min-height:0; align-self:stretch; }
+  #stage #screen-agenda .ag-days > button { font-size:23px; }
+}
+@media (orientation:portrait) {
+  #stage #screen-agenda { overflow:auto; padding-bottom:34px; }
+  #stage #screen-agenda .ag-grid { grid-template-columns:minmax(0,1fr); height:auto; gap:12px; }
+  #stage #screen-agenda .ag-days { grid-template-rows:max-content; grid-auto-rows:minmax(56px,auto); }
+  #stage #screen-agenda .ag-days > button { height:auto; min-height:56px; }
+  #stage #screen-agenda .ag-head { gap:8px; flex-wrap:wrap; }
+  #stage #screen-agenda .ag-title .utility-title { font-size:29px; }
+  #stage #screen-agenda .ag-title .js-date { font-size:16px; }
+}

@@ -28,11 +28,11 @@
     </aside>
   </section>
   <section id="photos" class="panel album" aria-label="Fotografías" hidden>
-    <header class="month-head"><div><p class="eyebrow">ÁLBUM LOCAL</p><h1>Fotografías</h1></div><div class="actions"><button type="button" id="reload">Actualizar</button><button type="button" id="lock" hidden>Bloquear</button></div></header>
+    <header class="month-head"><div><p class="eyebrow">ALMACENAMIENTO DEL DISPOSITIVO</p><h1>Fotografías</h1></div><div class="actions"><button type="button" id="choose">Elegir carpeta</button><button type="button" id="reload" hidden>Actualizar</button><button type="button" id="lock" hidden>Desvincular</button></div></header>
     <div class="stage" id="stage">
       <img id="picture" alt="" hidden>
-      <div class="empty" id="photo-empty"><svg aria-hidden="true" viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="22" rx="5"/><circle cx="12" cy="12" r="2"/><path d="m6 24 7-7 4 4 5-6 5 6"/></svg><h2 id="photo-title">Álbum protegido</h2><p id="photo-help" class="muted">Usa el código de acceso de SmartPanel.</p></div>
-      <form id="unlock-form" hidden><label>Código de acceso<input id="code" type="password" required autocomplete="off"></label><button type="submit" class="primary">Abrir álbum</button></form>
+      <div class="empty" id="photo-empty"><svg aria-hidden="true" viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="22" rx="5"/><circle cx="12" cy="12" r="2"/><path d="m6 24 7-7 4 4 5-6 5 6"/></svg><h2 id="photo-title">Elige una carpeta</h2><p id="photo-help" class="muted">Solo se muestran las fotos de esa carpeta.</p></div>
+      <input id="folder-input" type="file" webkitdirectory multiple hidden><p id="folder-name" class="muted" aria-live="polite" hidden></p>
     </div>
     <footer class="photo-bar"><div class="actions"><button id="previous" type="button" aria-label="Foto anterior" disabled>‹</button><button id="play" type="button" disabled>Reproducir</button><button id="next" type="button" aria-label="Foto siguiente" disabled>›</button></div><p id="photo-count" role="status">—</p><button type="button" id="expand" disabled>Ampliar</button></footer>
   </section>

@@ -37,33 +37,37 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 web=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
 def get(path):
     with web.open(base+path,timeout=5) as r:return r.read(1000000)
-for probe in ('/photos-list','/photo/__smartpanel_light_check__.jpg'):
-    try:
-        get(probe)
-    except urllib.error.HTTPError as e:
-        if e.code!=401:sys.exit('No pude comprobar la protección del álbum privado. No se cambió nada.')
-    except (OSError,ValueError):
-        sys.exit('SmartPanel no responde en el puerto local. No se cambió nada.')
-    else:
-        sys.exit('El álbum no exige el código de acceso. No se cambió nada.')
+try:
+    get('/health')
+except (OSError,ValueError):
+    sys.exit('SmartPanel no responde en el puerto local. No se cambió nada.')
+backup=None
 if dest.exists() or dest.is_symlink():
     same=dest.is_dir() and not dest.is_symlink() and set(p.name for p in dest.iterdir())==set(data)
-    if not same or any((dest/n).is_symlink() or not (dest/n).is_file() or (dest/n).read_bytes()!=b for n,b in data.items()):
+    if not same or any((dest/n).is_symlink() or not (dest/n).is_file() for n in data):
+        sys.exit('La carpeta /light no coincide. No se sobrescribió.')
+    if all((dest/n).read_bytes()==b for n,b in data.items()):
+        print('LISTO-OK: SmartPanel Light ya instalado en /light/index.html.')
+        sys.exit(0)
+    known={'light.css': '800ffc4d5acd37c6ae2e299210b0d0903458baca632189a6b34667271109218c', 'light.js': 'b844c6c7514536434054142d777b4da7cc05ea7bc09b7ce95f1644fc0da5fdd2', 'index.html': 'e37c726064472c0d33c428e6b847b858262518f55731902afb4a5e4cb73b864a'}
+    if any(hashlib.sha256((dest/n).read_bytes()).hexdigest()!=digest for n,digest in known.items()):
         sys.exit('Ya existe otra versión en /light. No se sobrescribió.')
-    print('LISTO-OK: SmartPanel Light ya instalado en /light/index.html.')
-    sys.exit(0)
+    backup=dest.with_name('.light-previous-'+os.urandom(6).hex())
 temp=Path(tempfile.mkdtemp(prefix='.smartpanel-light-',dir=root.parent))
 published=False
 try:
     for name,raw in data.items(): (temp/name).write_bytes(raw)
     temp.chmod(0o755)
+    if backup:dest.rename(backup)
     temp.rename(dest)
     published=True
     for name,raw in data.items():
         if get('/light/'+name)!=raw:raise RuntimeError('Los archivos servidos no coinciden.')
 except Exception:
     shutil.rmtree(dest if published else temp,ignore_errors=True)
+    if backup and backup.exists():backup.rename(dest)
     sys.exit('No se pudo verificar SmartPanel Light. Se retiró la copia nueva; el panel original no cambió.')
+if backup:shutil.move(str(backup),tempfile.mkdtemp(prefix='/var/backups/smartpanel-light.'))
 print('LISTO-OK: SmartPanel Light en /light/index.html (mismo puerto: '+str(port)+').')
 SMARTPANEL_LIGHT
 '''

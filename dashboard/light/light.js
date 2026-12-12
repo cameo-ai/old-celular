@@ -98,6 +98,7 @@
     $("cal-status").hidden=false;
   };
   async function refreshCalendar(){
+    if(window.SmartPanelLightNative)return;
     const t=code();if(!t)return;
     const serial=++calendarAuth;
     try{
@@ -116,109 +117,114 @@
     }
   },20000);
   setInterval(()=>{if(active==="calendar"&&!document.hidden)refreshCalendar();},120000);
-  let files=[], index=0, showing=-1, galleryToken="", objURL="", jobs=0, controller=null, playing=false, slide=null, expanded=false;
-  const photo=$("picture");
-  function expandedState(next){expanded=next;$("photos").classList.toggle("expanded",next);text("expand",next?"Volver":"Ampliar");$("expand").setAttribute("aria-pressed",String(next));}
-  function release(){
-    photo.hidden=true;photo.removeAttribute("src");if(objURL)URL.revokeObjectURL(objURL);objURL="";showing=-1;
-  }
+  const native=window.SmartPanelLightNative;
+  let files=[], index=0, rawURL="", playing=false, expanded=false, timer=null, current=0, folder="", handle=null;
+  const picture=$("picture");
+  function note(title,hint){text("photo-title",title);text("photo-help",hint);$("photo-empty").hidden=false;}
+  function clearPhoto(){current++;picture.onerror=picture.onload=null;picture.hidden=true;picture.removeAttribute("src");if(rawURL)URL.revokeObjectURL(rawURL);rawURL="";}
   function controls(){
     $("previous").disabled=$("next").disabled=$("play").disabled=files.length<2;
-    $("expand").disabled=showing<0&&!expanded;
-    $("lock").hidden=!galleryToken&&!files.length;
+    $("expand").disabled=!files.length&&!expanded;
+    $("lock").hidden=!folder;
+    $("reload").hidden=!(folder&&(native||handle));
+    $("folder-name").hidden=!folder;text("folder-name",folder);
+    text("choose",folder?"Cambiar carpeta":"Elegir carpeta");
   }
-  function note(title,help){text("photo-title",title);text("photo-help",help);$("photo-empty").hidden=false;}
-  function stop(){
-    playing=false;if(slide)clearTimeout(slide);slide=null;text("play","Reproducir");
+  function pause(){playing=false;clearTimeout(timer);timer=null;text("play","Reproducir");}
+  function schedule(){
+    clearTimeout(timer);timer=null;
+    if(playing&&!document.hidden&&active==="photos"&&files.length>1)timer=setTimeout(()=>show(index+1),9000);
   }
-  function interrupt(){
-    ++jobs;if(controller)controller.abort();controller=null;
-  }
-  function forget(){
-    stop();interrupt();files=[];galleryToken="";release();expandedState(false);controls();text("photo-count","—");
-  }
-  function askCode(fail){
-    forget();$("unlock-form").hidden=false;
-    note("Álbum protegido",fail?"El código no fue aceptado.":"Usa el código de acceso de SmartPanel.");
-  }
-  function queue(){
-    if(slide)clearTimeout(slide);slide=null;
-    if(playing&&!document.hidden&&files.length>1&&active==="photos")slide=setTimeout(()=>show(index+1),9000);
-  }
-  function acceptedName(n){return typeof n==="string" && n.length<256 && !/[\\/\u0000-\u001f]/.test(n) && /\.(jpe?g|png|webp|gif)$/i.test(n);}
-  async function refreshPhotos(explicit){
-    if(active!=="photos")return;
-    const t=explicit || galleryToken || (!locked&&code());
-    if(!t){askCode(false);return;}
-    stop();interrupt();const id=jobs;
-    controller=new AbortController();
-    $("unlock-form").hidden=true;
-    if(showing<0)note("Abriendo el álbum","");text("photo-count","Cargando…");
-    try{
-      const r=await request("/photos-list",t,controller.signal), d=await r.json();
-      if(id!==jobs)return;
-      if(!Array.isArray(d.photos))throw new Error("Lista inválida");
-      galleryToken=t;locked=false;
-      if(explicit){sessionCode=t;refreshCalendar();}
-      files=d.photos.filter(acceptedName).slice(0,2000);
-      if(files.length){show(0);return;}
-      release();controls();note("Todavía no hay fotos","El álbum se llena con fotos de la Orange Pi.");text("photo-count","0 fotos");
-    }catch(e){
-      if(id!==jobs)return;
-      if(e.status===401||e.status===403){locked=true;askCode(true);}
-      else{forget();note("No se pudo abrir el álbum","Prueba con Actualizar.");}
-    }
-  }
-  async function show(n){
+  function show(n){
     if(!files.length||active!=="photos")return;
-    interrupt();const id=jobs;controller=new AbortController();
-    const signal=controller.signal;
+    clearPhoto();const id=current;
     index=(n+files.length)%files.length;
-    try{
-      const r=await request("/photo/"+encodeURIComponent(files[index]),galleryToken,signal);
-      const blob=await r.blob();
-      if(id!==jobs)return;
-      if(!/^image\/(jpeg|png|webp|gif)$/i.test(blob.type))throw new Error("No es una imagen admitida");
-      const url=URL.createObjectURL(blob);
-      const test=new Image();
-      try{await new Promise((ok,err)=>{
-        if(signal.aborted){err(new Error("Cancelado"));return;}
-        const cancel=()=>{test.src="";err(new Error("Cancelado"));};
-        signal.addEventListener("abort",cancel,{once:true});
-        test.onload=()=>{signal.removeEventListener("abort",cancel);ok();};
-        test.onerror=()=>{signal.removeEventListener("abort",cancel);err(new Error("No se pudo mostrar"));};
-        test.src=url;
-      });}catch(e){URL.revokeObjectURL(url);throw e;}
-      if(id!==jobs){URL.revokeObjectURL(url);return;}
-      release();objURL=url;photo.src=url;photo.alt="Fotografía "+(index+1)+" de "+files.length;photo.hidden=false;showing=index;
-      $("photo-empty").hidden=true;text("photo-count",(index+1)+" de "+files.length);controls();queue();
-    }catch(e){
-      if(id!==jobs)return;
-      if(e.status===401||e.status===403){locked=true;askCode(true);}
-      else{if(showing<0)note("No se pudo mostrar esta foto","Prueba con la siguiente.");text("photo-count","Error de imagen");controls();queue();}
-    }
+    const entry=files[index];
+    picture.onload=()=>{if(id!==current)return;picture.hidden=false;$("photo-empty").hidden=true;text("photo-count",(index+1)+" de "+files.length);schedule();};
+    picture.onerror=()=>{if(id!==current)return;note("No se pudo mostrar la foto","Puedes pasar a la siguiente.");text("photo-count","Error de imagen");schedule();};
+    if(entry.file){rawURL=URL.createObjectURL(entry.file);picture.src=rawURL;}
+    else picture.src="/local-photo/"+entry.id;
+    picture.alt="Fotografía "+(index+1)+" de "+files.length;
   }
-  $("unlock-form").onsubmit=e=>{e.preventDefault();const value=$("code").value.trim();$("code").value="";if(value)refreshPhotos(value);};
-  $("reload").onclick=()=>refreshPhotos();
-  $("lock").onclick=()=>{sessionCode="";locked=true;askCode(false);$("code").focus();};
+  function supported(n){return typeof n==="string"&&/\.(jpe?g|png|webp|gif)$/i.test(n);}
+  function setFolder(label,entries){
+    pause();clearPhoto();folder=label||"";files=entries.filter(e=>e&&supported(e.name)).slice(0,2000).sort((a,b)=>a.name.localeCompare(b.name,"es",{numeric:true}));index=0;
+    controls();
+    if(files.length){text("photo-count","Cargando…");show(0);}
+    else if(folder){note("La carpeta no tiene fotos compatibles","Formatos: JPG, PNG, WebP y GIF.");text("photo-count","0 fotos");}
+    else{note("Elige una carpeta","Solo se muestran fotos de esa carpeta.");text("photo-count","—");}
+  }
+  function nativeRefresh(){
+    if(!native||active!=="photos")return;
+    try{
+      const d=JSON.parse(native.list());
+      if(d.error){setFolder("",[]);note("No se pudo leer la carpeta",d.error);return;}
+      setFolder(d.folder,(d.files||[]).filter(e=>/^[a-f0-9]{32}$/.test(e.id)));
+    }catch(e){setFolder("",[]);note("Carpeta no disponible","Vuelve a elegirla en el teléfono.");}
+  }
+  // El puente solo existe en la aplicación Android, nunca en el panel del servidor.
+  window.smartPanelLightFolderChanged=function(){nativeRefresh();};
+  async function browserList(){
+    if(!handle||active!=="photos")return;
+    const h=handle, out=[];
+    try{
+      for await(const entry of h.values()){
+        if(entry.kind==="file"&&supported(entry.name)){
+          try{out.push({name:entry.name,file:await entry.getFile()});}catch(e){}
+        }
+        if(out.length>=2000)break;
+      }
+      if(h===handle)setFolder(h.name,out);
+    }catch(e){if(h===handle){handle=null;setFolder("",[]);note("Carpeta no disponible","Vuelve a elegirla.");}}
+  }
+  $("choose").onclick=async()=>{
+    if(native){native.choose();return;}
+    if(typeof window.showDirectoryPicker==="function") {
+      try{
+        const h=await window.showDirectoryPicker({id:"smartpanel-light-photos",mode:"read"});
+        handle=h;await browserList();return;
+      }catch(e){if(e&&e.name==="AbortError")return;}
+    }
+    const picker=$("folder-input");
+    if(!("webkitdirectory" in picker)){note("Este navegador no puede elegir carpetas","Usa SmartPanel Light para Android.");return;}
+    picker.click();
+  };
+  $("folder-input").onchange=function(){
+    const selected=Array.prototype.slice.call(this.files||[]);
+    this.value="";
+    if(!selected.length)return;
+    if(!selected[0].webkitRelativePath){note("Este navegador no entregó una carpeta","Usa SmartPanel Light para Android.");return;}
+    handle=null;
+    const base=selected[0].webkitRelativePath.split("/")[0];
+    setFolder(base,selected.filter(f=>f.webkitRelativePath.split("/").length===2).map(f=>({name:f.name,file:f})));
+  };
+  $("reload").onclick=()=>{if(native)nativeRefresh();else browserList();};
+  $("lock").onclick=()=>{
+    if(native)native.forget();
+    handle=null;setFolder("",[]);
+    if(expanded)$("expand").click();
+  };
   $("previous").onclick=()=>show(index-1);$("next").onclick=()=>show(index+1);
-  $("play").onclick=()=>{if(playing){stop();return;}playing=true;text("play","Pausar");queue();};
-  $("expand").onclick=()=>expandedState(!expanded);
+  $("play").onclick=()=>{if(playing){pause();return;}playing=true;text("play","Pausar");schedule();};
+  $("expand").onclick=()=>{
+    expanded=!expanded;$("photos").classList.toggle("expanded",expanded);text("expand",expanded?"Volver":"Ampliar");$("expand").setAttribute("aria-pressed",String(expanded));controls();
+  };
   document.addEventListener("keydown",e=>{
     if(active!=="photos"||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
-    if(e.key==="Escape"&&expanded){expandedState(false);return;}
+    if(e.key==="Escape"&&expanded)$("expand").click();
     if(e.key==="ArrowLeft"&&files.length>1){e.preventDefault();show(index-1);}
     if(e.key==="ArrowRight"&&files.length>1){e.preventDefault();show(index+1);}
   });
-  document.addEventListener("visibilitychange",queue);
-  window.addEventListener("pagehide",forget);
+  document.addEventListener("visibilitychange",schedule);
+  window.addEventListener("pagehide",()=>{pause();clearPhoto();});
   const tabs=document.querySelectorAll("[data-screen]");
   Array.prototype.forEach.call(tabs,btn=>{btn.onclick=()=>{
     const next=btn.getAttribute("data-screen");if(next===active)return;
+    if(expanded)$("expand").click();
     active=next;Array.prototype.forEach.call(tabs,b=>b.setAttribute("aria-pressed",String(b===btn)));
     $("calendar").hidden=next!=="calendar";$("photos").hidden=next!=="photos";
-    if(next==="photos")refreshPhotos();
-    else{forget();render();refreshCalendar();}
+    if(next==="photos"){if(native)nativeRefresh();else if(files.length)show(index);}
+    else{pause();clearPhoto();render();refreshCalendar();}
   };});
-  render();refreshCalendar();
+  render();controls();refreshCalendar();
 })();

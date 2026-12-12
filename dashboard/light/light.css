@@ -35,3 +35,5 @@ h1,h2,p,ul{margin:0}h1,h2{line-height:1.07;letter-spacing:-.038em}h1{font-size:c
 @media(orientation:landscape) and (max-height:510px) and (min-width:661px){.shell{padding:10px 14px;gap:8px}.top{min-height:42px}.panel{padding:12px}.month{gap:6px}.day{min-height:30px;font-size:19px}.days{grid-auto-rows:minmax(30px,1fr)}.photo-bar button{min-height:34px}.stage{height:190px;min-height:140px}.eyebrow{font-size:10px}h1{font-size:32px}}
 
 #month-name::first-letter,#day-name::first-letter{text-transform:uppercase} #up-list .jump+.jump{margin-top:7px}
+
+#folder-name{margin:.1rem 0;text-align:center;overflow-wrap:anywhere}.album .month-head .actions{flex-wrap:wrap;justify-content:flex-end} .album .month-head{align-items:flex-start}

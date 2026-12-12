@@ -39,10 +39,12 @@ public final class SpotifyActivity extends Activity {
     private int generation;
     private String phase="idle", message="";
     private volatile String snapshot="{}";
+    private String fingerprint="";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs=getSharedPreferences("light-spotify", MODE_PRIVATE);
+        fingerprint=readFingerprint();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_SECURE);
         web=new WebView(this);
         WebSettings s=web.getSettings();
@@ -100,9 +102,20 @@ public final class SpotifyActivity extends Activity {
         if(remote!=null)SpotifyAppRemote.disconnect(remote);remote=null;
         last=null;phase="idle";
     }
+    @SuppressWarnings("deprecation")
+    private String readFingerprint(){
+        try{
+            android.content.pm.Signature[] signatures=getPackageManager().getPackageInfo(getPackageName(),android.content.pm.PackageManager.GET_SIGNATURES).signatures;
+            if(signatures==null||signatures.length!=1)return "";
+            byte[] digest=java.security.MessageDigest.getInstance("SHA-1").digest(signatures[0].toByteArray());
+            StringBuilder out=new StringBuilder();
+            for(byte x:digest){if(out.length()>0)out.append(':');out.append(String.format(java.util.Locale.ROOT,"%02X",x&255));}
+            return out.toString();
+        }catch(Exception ignored){return "";}
+    }
     private void publish(){
         try{
-            JSONObject s=new JSONObject().put("phase",phase).put("notice",message).put("client",prefs.getString("client",""));
+            JSONObject s=new JSONObject().put("phase",phase).put("notice",message).put("client",prefs.getString("client","")).put("fingerprint",fingerprint);
             if(last!=null&&last.track!=null){
                 s.put("track",last.track.name).put("artist",last.track.artist!=null?last.track.artist.name:"");
                 s.put("paused",last.isPaused);

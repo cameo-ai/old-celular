@@ -16,7 +16,8 @@
   $("previous").disabled=!on||!x.prev;
   $("next").disabled=!on||!x.next;
   $("open-track").disabled=!x.track;
-  $("config").hidden=on;
+  $("config").hidden=on; $("dev").hidden=on;
+  txt("fingerprint",x.fingerprint||"No disponible");
   $("connect").disabled=pending;
   $("disconnect").hidden=!on;
   if(x.client&&!$("client").value)$("client").value=x.client;

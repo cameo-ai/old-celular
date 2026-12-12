@@ -4,11 +4,12 @@
 <section class="player" aria-label="Reproductor">
  <p class="kicker" id="playing-state">EN SPOTIFY</p>
  <button id="open-track" type="button" title="Ver en Spotify"><span id="track">Sin canción</span><span id="artist">Conecta Spotify para ver qué está sonando.</span></button>
- <div class="controls"><button id="previous" type="button" aria-label="Canción anterior" disabled>⏮</button><button id="toggle" class="play" type="button" disabled>Reproducir</button><button id="next" type="button" aria-label="Siguiente canción" disabled>⏭</button></div>
+ <div class="controls"><button id="previous" type="button" aria-label="Canción anterior" disabled><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M3 4h2v12H3zm13 0v12L6 10z"/></svg></button><button id="toggle" class="play" type="button" disabled>Reproducir</button><button id="next" type="button" aria-label="Siguiente canción" disabled><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M15 4h2v12h-2zM4 4l10 6-10 6z"/></svg></button></div>
 </section>
 <aside class="setup"><p class="kicker">CONEXIÓN</p><h2>Spotify en este teléfono</h2><p id="notice" role="status">Abre Spotify e inicia sesión antes de conectar.</p>
  <form id="config"><label for="client">Client ID de Spotify</label><input name="client" id="client" maxlength="32" spellcheck="false" autocapitalize="off" placeholder="Pega el Client ID"><button id="connect" type="submit">Conectar Spotify</button></form>
- <button id="app" type="button">Abrir Spotify ↗</button>
+ <details id="dev"><summary>Datos para conectar por primera vez</summary><p>Paquete: <code>org.smartpanel.light</code><br>URI: <code>smartpanel-light://spotify/callback</code><br>Huella SHA-1: <code id="fingerprint"></code></p></details>
+ <button id="app" type="button">Abrir Spotify</button>
  <button id="disconnect" type="button" hidden>Desconectar</button>
 </aside>
 </main><script src="music.js" defer></script></body></html>

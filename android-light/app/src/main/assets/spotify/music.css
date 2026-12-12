@@ -13,3 +13,6 @@ button,input{font:inherit;color:inherit;padding:8px 12px;border-radius:9px;borde
 form{display:grid;gap:8px;margin:8px 0 12px}label{font-size:13px;color:var(--dim)}input{min-width:0;width:100%;background:#0e192b}
 @media(max-width:620px){main{grid-template-columns:1fr}.player{min-height:265px}}
 @media(min-width:621px) and (max-height:480px){body{padding:10px 16px}header{margin-bottom:8px}.setup,.player{padding:14px}.player{min-height:244px}.setup h2{font-size:22px}.setup button,input{min-height:34px}}
+
+#dev{margin:8px 0 12px;color:var(--dim);font-size:13px}#dev summary{cursor:pointer}#dev p{margin-top:7px}#dev code{overflow-wrap:anywhere;user-select:all}
+.controls svg{display:block;margin:auto}

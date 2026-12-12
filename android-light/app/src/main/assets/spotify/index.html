@@ -1,0 +1,14 @@
+<!doctype html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'"><title>Spotify en Light</title><link rel="stylesheet" href="music.css"></head>
+<body><header><button id="back" type="button">‹ Light</button><div class="brand"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1ed760" d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24Zm5.5 17.3a.75.75 0 0 1-1.03.25c-2.8-1.71-6.31-2.1-10.45-1.15a.75.75 0 1 1-.33-1.46c4.52-1.03 8.42-.58 11.56 1.33.35.22.46.68.25 1.03Zm1.46-3.26a.94.94 0 0 1-1.29.31c-3.2-1.97-8.09-2.54-11.88-1.4a.94.94 0 0 1-.54-1.79c4.32-1.31 9.71-.67 13.41 1.6.44.27.58.85.3 1.28Zm.12-3.39c-3.84-2.28-10.17-2.49-13.84-1.37a1.13 1.13 0 0 1-.65-2.15c4.21-1.28 11.2-1.03 15.64 1.58a1.13 1.13 0 0 1-1.15 1.94Z"/></svg><span>Spotify</span></div><span id="link-state">Sin conectar</span></header>
+<main>
+<section class="player" aria-label="Reproductor">
+ <p class="kicker" id="playing-state">EN SPOTIFY</p>
+ <button id="open-track" type="button" title="Ver en Spotify"><span id="track">Sin canción</span><span id="artist">Conecta Spotify para ver qué está sonando.</span></button>
+ <div class="controls"><button id="previous" type="button" aria-label="Canción anterior" disabled>⏮</button><button id="toggle" class="play" type="button" disabled>Reproducir</button><button id="next" type="button" aria-label="Siguiente canción" disabled>⏭</button></div>
+</section>
+<aside class="setup"><p class="kicker">CONEXIÓN</p><h2>Spotify en este teléfono</h2><p id="notice" role="status">Abre Spotify e inicia sesión antes de conectar.</p>
+ <form id="config"><label for="client">Client ID de Spotify</label><input name="client" id="client" maxlength="32" spellcheck="false" autocapitalize="off" placeholder="Pega el Client ID"><button id="connect" type="submit">Conectar Spotify</button></form>
+ <button id="app" type="button">Abrir Spotify ↗</button>
+ <button id="disconnect" type="button" hidden>Desconectar</button>
+</aside>
+</main><script src="music.js" defer></script></body></html>

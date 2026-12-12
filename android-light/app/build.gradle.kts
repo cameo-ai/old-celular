@@ -9,8 +9,8 @@ android {
         applicationId = "org.smartpanel.light"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.3.0"
     }
     sourceSets.getByName("main").assets.srcDirs(layout.buildDirectory.dir("bundled-assets"))
     compileOptions {
@@ -24,4 +24,9 @@ val bundleLight by tasks.registering(Sync::class) {
 }
 tasks.matching { it.name == "preBuild" || it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
     dependsOn(bundleLight)
+}
+
+dependencies {
+    implementation(files("libs/spotify-app-remote-release-0.8.0.aar"))
+    implementation("com.google.code.gson:gson:2.10.1")
 }

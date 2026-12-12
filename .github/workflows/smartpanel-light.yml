@@ -1,7 +1,7 @@
 name: SmartPanel Light APK
 on:
   push:
-    branches: [version-light]
+    branches: [version-light, version-light-spotify]
     paths: ["android-light/**", "dashboard/light/**", ".github/workflows/smartpanel-light.yml"]
   workflow_dispatch:
 permissions:
@@ -16,6 +16,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Obtener el SDK oficial de Spotify
+        run: bash android-light/fetch-spotify.sh
       - name: Build Light debug APK
         run: bash android/gradlew -p android-light :app:assembleDebug
       - name: Package APK

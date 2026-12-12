@@ -50,6 +50,10 @@ public final class MainActivity extends Activity {
         web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.addJavascriptInterface(new LocalFolder(), "SmartPanelLightNative");
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (!ENTRY.equals(url))return;
+                view.evaluateJavascript("(function(){var n=document.querySelector('nav');if(!n||document.getElementById('open-spotify-light'))return;var b=document.createElement('button');b.id='open-spotify-light';b.type='button';b.textContent='Spotify';b.onclick=function(){SmartPanelLightNative.openSpotify();};n.appendChild(b);})()",null);
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) { return true; }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -148,6 +152,9 @@ public final class MainActivity extends Activity {
         Photo(Uri uri,String mime){this.uri=uri;this.mime=mime;}
     }
     private final class LocalFolder {
+        @JavascriptInterface public void openSpotify() {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, SpotifyActivity.class)));
+        }
         @JavascriptInterface public void choose() {
             runOnUiThread(() -> {
                 if (picking) return;

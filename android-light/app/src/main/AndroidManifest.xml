@@ -6,5 +6,13 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+    <activity android:name=".SpotifyActivity" android:exported="true" android:configChanges="orientation|screenSize" android:launchMode="singleTop">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="smartpanel-light" android:host="spotify" android:path="/callback" />
+      </intent-filter>
+    </activity>
   </application>
 </manifest>
